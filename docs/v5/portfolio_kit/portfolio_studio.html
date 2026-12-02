@@ -170,7 +170,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const STORAGE_KEY = "minwoo_portfolio_studio_v10";
+const STORAGE_KEY = "minwoo_portfolio_studio_v11";
 const DEFAULT_IMG_BASE = "https://minuum.github.io/EdgeGroundVLA/v5/portfolio_kit";
 const KCI_PAPER_URL = "https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART003405866";
 const API_BASE = location.protocol === "file:" ? "http://127.0.0.1:8001/api/notion" : "/api/notion";
@@ -199,7 +199,7 @@ const DEFAULT_DATA = {
       id: "sec3",
       enabled: true,
       heading: "3. Shortcut Diagnosis · Counterfactual Background-Swap & Bottleneck Ablation",
-      body: "- 문제 정의 (EGVLA-1 오프라인 오류 분석): 630건의 불일치 중 81.4%가 의미적으로 대체 가능한 행동(치명적 좌우 반전 1.97%)임을 확인하고, 단일 물체 모방학습(300 에피소드)이 표적 기하 대신 배경 외형 지름길(Visual Shortcut)을 암기하는 현상을 진단\n- 반사실 배경 교체 감사 (1,458 실기 프레임): 표적 BBox를 고정한 채 시각 배경 특징만 무작위 교체했을 때 기본 모듈러 정책의 정지 판정 뒤집힘(Policy Flip Rate)이 27.4% 발생했으나, 50% Feature Swap + 면적 정지 정합으로 0.0%까지 억제\n- End-to-End 공간 병목 Ablation (오프라인): 명시적 공간 병목이 없는 Latent E2E(1-Pass Hidden)는 미학습 의자 근접 정지 정확도가 18.6%(배경 교체 뒤집힘 14.9%)에 머물렀으나, 미분 가능한 Soft-Loc 병목 결합 시 정지 정확도 97.7~100.0% · 배경 뒤집힘 0.0% · Open-Vocab 검출 유지율 99.8% 달성",
+      body: "- [1단계 · 원인 진단 | EGVLA-1 오프라인 오류 분해 (630건)]: 불일치 630건 중 81.4%가 의미적으로 대체 가능한 행동(치명적 좌우 반전 1.97%)임을 확인 → 단일 객체 모방학습이 표적 기하 대신 배경 외형 지름길(Visual Shortcut)을 암기하는 병목을 규명 → 반사실 감사 및 공간 병목 설계 기준 정립\n- [2단계 · 인과 검증 | Modular VLA 반사실 배경 교체 (1,458 실기 프레임)]: 표적 BBox를 고정하고 시각 배경 특징만 무작위 교체 시 기본 정책의 정지 판정 뒤집힘(Policy Flip Rate)이 27.4% 발생(미학습 의자 출발 0/5) → 50% Feature Swap + 면적 정지 정합 적용 → Policy Flip Rate 27.4% → 0.0%, 미학습 의자 출발 0.0% → 100.0% 달성\n- [3단계 · 구조 확장 | End-to-End VLA 공간 병목 Ablation (1,458 실기 프레임)]: 명시적 공간 병목 없는 Latent E2E(1-Pass Hidden)는 미학습 의자 근접 정지 정확도 18.6% · 배경 뒤집힘 14.9%에 정체 → 미분 가능한 Soft-Loc 병목 + Decoder LoRA 공동 학습 결합 → 근접 정지 18.6% → 97.7~100.0%, 배경 뒤집힘 14.9% → 0.0%, Open-Vocab 검출 99.8% 달성 (실기 검증 예정)",
       img: "03_research_question_diagnostic.png",
       imgCaption: "Figure 3. Real-Camera Shortcut Failure Diagnosis & Counterfactual Background-Swap Audit (1,458 Real Frames)"
     },
