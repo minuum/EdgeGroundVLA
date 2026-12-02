@@ -360,7 +360,7 @@ def _output_robot_box(y: float, bh: float, col: str, l1: str, l2: str, l3: str) 
 
 
 def build_01_profile_roadmap() -> None:
-    """Figure 1: CVPR/ICRA Publication Style — (a) Same-Frame Inference, (b) Unified Table, (c) Detailed Tensor & Gradient Flow."""
+    """Figure 1: Modern Academic Summary — (a) Same-Frame Rollout, (b) Standardized VLA Matrix, (c) Architecture."""
     W, H = 1100, 995
     same_img_uri = _b64_img("docs/v5/figures/inline/99f9060660c1394c.jpg")
 
@@ -391,17 +391,18 @@ def build_01_profile_roadmap() -> None:
     f3 = _draw_pub_frame(
         px3, py, pw, ph, same_img_uri, "pubG3",
         (0.294, 0.646, 0.023), C3, "5 3",
-        "Stage 3 · EGVLA-3 (Differentiable Soft-Loc E2E)",
+        "Stage 3 · EGVLA-3 (Soft-Loc End-to-End VLA)",
         "Soft-Loc cx=0.294", -28.8,
         "Action: [0.59, -0.32] (-28.8 deg, H=8)",
         chunk_h=8,
     )
 
-    # (b) 둥근 컨테이너 기반 표준 VLA 벤치마크 비교표
+    # (b) 둥근 컨테이너 기반 표준 VLA 벤치마크 비교표 (비교군 명시)
     rows = [
-        ("VLA Paradigm", "Modular 2-Stage VLA", "Modular 2-Stage VLA", "End-to-End Differentiable VLA", None),
+        ("VLA Paradigm", "Modular 2-Stage VLA", "Modular 2-Stage VLA", "End-to-End VLA (Soft-Loc)", None),
+        ("Key Progression (vs.)", "vs. Cloud / Heavy VLM Nav", "vs. EGVLA-1 (Seen Only, H=1)", "vs. EGVLA-2 (SG) & Hidden E2E", None),
         ("VLM Backbone", "OWLv2 + Kosmos-2 (Frozen)", "Florence-2-base (Frozen)", "Florence-2-base (Decoder LoRA r=4)", None),
-        ("Spatial Bottleneck", "Explicit 2D BBox + Vis Proj. (SG)", "Autoregressive <loc> BBox (SG)", "Soft-Loc Token Expectation (Diff.)", None),
+        ("Spatial Bottleneck", "Explicit 2D BBox + Vis Proj. (SG)", "Autoregressive <loc> BBox (SG)", "Soft-Loc Token Expectation", None),
         ("Action Space & Horizon", "8-Way Discrete Base Cmd (H=1)", "Cont. 2D Velocity [vx, vy] (H=8)", "Cont. 2D Velocity [vx, vy] (H=8)", None),
         ("Trainable / Total Params", "1.13M / 459.3M (0.25%)", "0.72M / 232M (0.31%, FM Head)", "1.02M / 232M (0.44%, Head+LoRA)", None),
         ("Evaluation Regime", "Closed-Loop · On-Board Orin NX", "Closed-Loop · Robot + GPU Server", "Offline Replay · 1,458 Real Frames", None),
@@ -412,8 +413,8 @@ def build_01_profile_roadmap() -> None:
     ]
 
     tx0, tx1, tx2, tx3 = 48, 242, 520, 798
-    ty0 = 304
-    rh = 29.5
+    ty0 = 302
+    rh = 27.5
     bot_y = ty0 + 28 + len(rows) * rh - 8
     tbl_svg = [
         _sec_hdr(36, 268, 1064, "b", "Standardized VLA Architectural &amp; Empirical Comparison Across Generations", C1, "#EFF6FF"),
@@ -430,14 +431,17 @@ def build_01_profile_roadmap() -> None:
         ry = ty0 + 29 + i * rh
         if i % 2 == 1:
             tbl_svg.append(f'<rect x="42" y="{ry-18:.1f}" width="1016" height="{rh-2:.1f}" rx="6" fill="#F8FAFC"/>')
-        if i == 5:
+        if i == 6:
             tbl_svg.append(f'<line x1="46" y1="{ry-19:.1f}" x2="1054" y2="{ry-19:.1f}" stroke="#CBD5E1" stroke-width="0.9" stroke-dasharray="4 3"/>')
         tbl_svg.append(f'<text x="{tx0}" y="{ry:.1f}" font-family="{PUB_FONT}" font-size="9.9" font-weight="700" fill="{INK}">{html.escape(crit)}</text>')
         for j, (xv, val, col) in enumerate(((tx1, v1, C1), (tx2, v2, C2), (tx3, v3, C3))):
             if i == 0:
                 pbg = "#EFF6FF" if j == 0 else ("#ECFDF5" if j == 1 else "#FFF7ED")
-                pw_p = 128 if j < 2 else 174
+                pw_p = 128 if j < 2 else 156
                 tbl_svg.append(_pill(xv, ry - 12.5, pw_p, 17, val, col, pbg, "", 8.2))
+                continue
+            if i == 1:
+                tbl_svg.append(f'<text x="{xv}" y="{ry:.1f}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{col}">{html.escape(val)}</text>')
                 continue
             fill_c = MUT if val.startswith(("N/A", "Not Yet")) else INK
             fw = "700" if any(k in val for k in ("92.0%", "100%", "0.0%", "End-to-End")) else "400"
@@ -513,7 +517,7 @@ def build_01_profile_roadmap() -> None:
         _arrow(226, r3y + 30, 248),
         _arch_box(250, r3y, 206, bh, "Florence-2 (Dec. LoRA)", "z: float[4x1000] logit", "LoRA r=4 (0.30M) + KV", False, C3, "florence_lora"),
         _arrow(456, r3y + 30, 512, C3, "logits"),
-        _arch_box(514, r3y, 180, bh, "Soft-Loc Bottleneck", "u=sum(softmax(z)*i/1k)", "0% Parse · Diff. BBox", False, C3, "softloc_dist"),
+        _arch_box(514, r3y, 180, bh, "Soft-Loc Bottleneck", "u=sum(softmax(z)*i/1k)", "0% Parse · Token Expect.", False, C3, "softloc_dist"),
         _arrow(694, r3y + 30, 718, C3, "feat"),
         _arch_box(720, r3y, 182, bh, "Flow-Matching Policy", "v_t: float[8x2] (H=8)", "0.72M E2E + KL Reg.", False, C3, "flow_traj"),
         _arrow(902, r3y + 30, 924, C3),
@@ -540,64 +544,70 @@ def build_01_profile_roadmap() -> None:
   {f3}
   {"".join(tbl_svg)}
   {"".join(arch_svg)}
-  <text x="36" y="{H - 12}" font-family="{PUB_FONT}" font-size="9.0" fill="{MUT}">Figure 1. Evolution from Modular VLA (EGVLA-1/2) to End-to-End VLA (EGVLA-3). (a) Single-frame policy rollout (discrete H=1 vs. curved H=8 chunking); (b) standardized VLA metrics; (c) tensor &amp; gradient flow.</text>
 </svg>'''
     _save_svg_and_png("01_profile_roadmap", svg_str)
 
 
 def build_02_edgeground_vla_v1_v2() -> None:
-    """Figure 2: CVPR/ICRA Publication Style — Real-Robot Benchmarks, Latency Separation & Offline Generalization."""
-    W, H = 1100, 710
+    """Figure 2: Closed-Loop Real-Robot Benchmarks, Latency Separation & Offline Audits."""
+    W, H = 1100, 684
+    eg1_uri = _b64_img("docs/v5/figures/test_track_photo.png")
     bsk_uri = _b64_img("docs/v5/figures/real_1125/20261125_152041_바구니_trackF_center.jpg")
     chr_uri = _b64_img("docs/v5/figures/real_1125/20261125_155938_의자_trackF_center.jpg")
 
     C1, C2, C3 = "#0072B2", "#009E73", "#D55E00"
     INK, MUT, RULE = "#111827", "#4B5563", "#D1D5DB"
 
-    # ── Panel (a): EGVLA-1 On-Board Closed-Loop SR + 95% Wilson CI Error Bars ──
+    # ── Panel (a): EGVLA-1 Paper Testbed Photo + On-Board Closed-Loop SR (95% Wilson CI) ──
     ay_top, ay_bot = 108, 272
     ah = ay_bot - ay_top
     bars_a = [
-        ("In-Dist.\n(0 cm Shift)", 95, 100, C1, 1.0),
+        ("In-Dist.\n(0 cm)", 95, 100, C1, 1.0),
         ("OOD Left\n(-50 cm)", 91, 100, C1, 0.78),
         ("OOD Right\n(+50 cm)", 90, 100, C1, 0.78),
-        ("Overall SR\n(N = 300)", 276, 300, "#1E293B", 0.92),
+        ("Overall\n(N=300)", 276, 300, "#1E293B", 0.92),
     ]
     a_svg = [
         _sec_hdr(36, 34, 526, "a", "EGVLA-1: On-Board SR (Jetson Orin NX, 95% CI)", C1, "#EFF6FF", "Stage 1 · Baseline"),
-        f'<rect x="234" y="50" width="292" height="38" rx="10" fill="#EFF6FF" fill-opacity="0.55" stroke="{C1}" stroke-width="1.0"/>',
-        f'<text x="246" y="65" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{C1}">Trainable: 1.13M / 459.3M (0.25%) · JKSCI 2026</text>',
-        f'<text x="246" y="79" font-family="{PUB_FONT}" font-size="7.9" fill="{MUT}">VLM 1.96s fp32 (1.02s fp16) · ~1.3Hz update @ 10Hz ctrl</text>',
+        # EGVLA-1 논문 실기 트랙 사진 카드 (좌측)
+        f'<text x="38" y="61" font-family="{PUB_FONT}" font-size="9.0" font-weight="700" fill="{C1}">JKSCI Paper Testbed (Serbot 2)</text>',
+        f'<clipPath id="fig2Eg1"><rect x="36" y="68" width="136" height="196" rx="10"/></clipPath>',
+        f'<image href="{eg1_uri}" x="36" y="68" width="136" height="196" preserveAspectRatio="xMidYMid slice" clip-path="url(#fig2Eg1)"/>',
+        f'<rect x="36" y="68" width="136" height="196" rx="10" fill="none" stroke="#CBD5E1" stroke-width="1.3"/>',
+        _pill(42, 241, 124, 17, "Orin NX · 300 Trials", C1, "rgba(255,255,255,0.93)", C1, 7.6, True),
+        # 우측 스펙 박스 + 4개 바 차트
+        f'<rect x="196" y="50" width="330" height="38" rx="10" fill="#EFF6FF" fill-opacity="0.55" stroke="{C1}" stroke-width="1.0"/>',
+        f'<text x="208" y="65" font-family="{PUB_FONT}" font-size="8.6" font-weight="700" fill="{C1}">Trainable: 1.13M / 459.3M (0.25%) · JKSCI 2026</text>',
+        f'<text x="208" y="79" font-family="{PUB_FONT}" font-size="7.7" fill="{MUT}">VLM 1.96s fp32 (1.02s fp16) · ~1.3Hz update @ 10Hz ctrl</text>',
     ]
     for pct in (0, 50, 80, 100):
         yy = ay_bot - ah * (pct / 100.0)
         dash = ' stroke-dasharray="3 2"' if pct > 0 else ""
         scol = "#334155" if pct == 0 else "#E2E8F0"
-        a_svg.append(f'<line x1="72" y1="{yy:.1f}" x2="514" y2="{yy:.1f}" stroke="{scol}" stroke-width="1.0"{dash}/>')
-        a_svg.append(f'<text x="64" y="{yy+3:.1f}" text-anchor="end" font-family="{PUB_MONO}" font-size="8.5" fill="{MUT}">{pct}%</text>')
-    a_svg.append(f'<line x1="72" y1="{ay_top}" x2="72" y2="{ay_bot}" stroke="#334155" stroke-width="1.0"/>')
+        a_svg.append(f'<line x1="208" y1="{yy:.1f}" x2="522" y2="{yy:.1f}" stroke="{scol}" stroke-width="1.0"{dash}/>')
+        a_svg.append(f'<text x="203" y="{yy+3:.1f}" text-anchor="end" font-family="{PUB_MONO}" font-size="8.2" fill="{MUT}">{pct}%</text>')
+    a_svg.append(f'<line x1="208" y1="{ay_top}" x2="208" y2="{ay_bot}" stroke="#334155" stroke-width="1.0"/>')
 
     for i, (lbl, k, n, col, op) in enumerate(bars_a):
         val = 100.0 * k / n
         lo, hi = _wilson_ci(k, n)
-        bx = 98 + i * 104
-        bw = 56
+        bx = 224 + i * 74
+        bw = 44
         bh = ah * (val / 100.0)
         by = ay_bot - bh
         ylo = ay_bot - ah * (lo / 100.0)
         yhi = ay_bot - ah * (hi / 100.0)
         cx_b = bx + bw / 2
-        # 상단 모서리만 둥근 바 (rx=7 상단 + 하단 직각 마스킹)
         a_svg.append(f'<clipPath id="barClip{i}"><rect x="{bx}" y="{by:.1f}" width="{bw}" height="{bh + 8:.1f}" rx="7"/></clipPath>')
         a_svg.append(f'<rect x="{bx}" y="{by:.1f}" width="{bw}" height="{bh:.1f}" fill="{col}" fill-opacity="{op}" clip-path="url(#barClip{i})"/>')
         a_svg.append(f'<line x1="{cx_b}" y1="{yhi:.1f}" x2="{cx_b}" y2="{ylo:.1f}" stroke="#0F172A" stroke-width="1.5"/>')
-        a_svg.append(f'<line x1="{cx_b-6}" y1="{yhi:.1f}" x2="{cx_b+6}" y2="{yhi:.1f}" stroke="#0F172A" stroke-width="1.5" stroke-linecap="round"/>')
-        a_svg.append(f'<line x1="{cx_b-6}" y1="{ylo:.1f}" x2="{cx_b+6}" y2="{ylo:.1f}" stroke="#0F172A" stroke-width="1.5" stroke-linecap="round"/>')
-        a_svg.append(f'<text x="{cx_b}" y="{yhi-5:.1f}" text-anchor="middle" font-family="{PUB_MONO}" font-size="9.4" font-weight="700" fill="{INK}">{val:.1f}%</text>')
-        a_svg.append(f'<text x="{cx_b}" y="{ylo+14:.1f}" text-anchor="middle" font-family="{PUB_MONO}" font-size="7.8" fill="#FFFFFF">{k}/{n}</text>')
+        a_svg.append(f'<line x1="{cx_b-5}" y1="{yhi:.1f}" x2="{cx_b+5}" y2="{yhi:.1f}" stroke="#0F172A" stroke-width="1.5" stroke-linecap="round"/>')
+        a_svg.append(f'<line x1="{cx_b-5}" y1="{ylo:.1f}" x2="{cx_b+5}" y2="{ylo:.1f}" stroke="#0F172A" stroke-width="1.5" stroke-linecap="round"/>')
+        a_svg.append(f'<text x="{cx_b}" y="{yhi-5:.1f}" text-anchor="middle" font-family="{PUB_MONO}" font-size="9.0" font-weight="700" fill="{INK}">{val:.1f}%</text>')
+        a_svg.append(f'<text x="{cx_b}" y="{ylo+13:.1f}" text-anchor="middle" font-family="{PUB_MONO}" font-size="7.4" fill="#FFFFFF">{k}/{n}</text>')
         l1, l2 = lbl.split("\n")
-        a_svg.append(f'<text x="{cx_b}" y="{ay_bot+16}" text-anchor="middle" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">{l1}</text>')
-        a_svg.append(f'<text x="{cx_b}" y="{ay_bot+29}" text-anchor="middle" font-family="{PUB_FONT}" font-size="8.1" fill="{MUT}">{l2}</text>')
+        a_svg.append(f'<text x="{cx_b}" y="{ay_bot+16}" text-anchor="middle" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">{l1}</text>')
+        a_svg.append(f'<text x="{cx_b}" y="{ay_bot+28}" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.8" fill="{MUT}">{l2}</text>')
 
     # ── Panel (b): EGVLA-2 Closed-Loop Multi-Object SR & Collision Rate ──
     b_svg = [
@@ -709,7 +719,6 @@ def build_02_edgeground_vla_v1_v2() -> None:
   {"".join(b_svg)}
   {"".join(c_svg)}
   {"".join(d_svg)}
-  <text x="36" y="{H - 14}" font-family="{PUB_FONT}" font-size="9.0" fill="{MUT}">Figure 2. Closed-loop real-robot benchmarks of EGVLA-1 (on-board Orin NX) and EGVLA-2 (robot + GPU server), decoding latency breakdown, and offline safety audits.</text>
 </svg>'''
     _save_svg_and_png("02_edgeground_vla_v1_v2", svg_str)
 
@@ -908,15 +917,14 @@ def build_03_research_question_diagnostic() -> None:
 
   <!-- Panel (c): Stage 3 E2E Ablation -->
   {_sec_hdr(570, ym, 1064, "c", "End-to-End Arrival-Stop Ablation (Area = 0.36)", C3, "#FFF7ED", "Stage 3 · E2E Ablation")}
-  <text x="572" y="{ym+25}" font-family="{PUB_FONT}" font-size="8.8" fill="{MUT}">End-to-End VLA Ablation: 1-Pass Latent Hidden State vs. Differentiable Soft-Loc Bottleneck</text>
+  <text x="572" y="{ym+25}" font-family="{PUB_FONT}" font-size="8.8" fill="{MUT}">End-to-End VLA Ablation: 1-Pass Latent Hidden State vs. Soft-Loc Spatial Bottleneck</text>
   {ov2}
   <rect x="570" y="{ym+244}" width="494" height="38" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.0"/>
   <text x="580" y="{ym+259}" font-family="{PUB_MONO}" font-size="8.1" fill="{C3}">Latent E2E (Hidden):  [0.26,+0.15] GO   (18.6% stop) — lacks spatial bottleneck</text>
-  <text x="580" y="{ym+274}" font-family="{PUB_MONO}" font-size="8.1" font-weight="700" fill="{C2}">EGVLA-3 (Soft-Loc):   [0.00, 0.00] STOP (97.7% stop) — differentiable &lt;loc&gt; bottleneck</text>
+  <text x="580" y="{ym+274}" font-family="{PUB_MONO}" font-size="8.1" font-weight="700" fill="{C2}">EGVLA-3 (Soft-Loc):   [0.00, 0.00] STOP (97.7% stop) — Soft-Loc &lt;loc&gt; bottleneck</text>
 
   {"".join(c_svg)}
   {"".join(d_svg)}
-  <text x="36" y="{H - 14}" font-family="{PUB_FONT}" font-size="9.0" fill="{MUT}">Figure 3. 3-stage visual shortcut investigation: (a) Stage 1 EGVLA-1 error audit (630 cases), (b, c) Stage 2 &amp; 3 real-camera proofs, and (d, e) counterfactual audit across 1,458 frames.</text>
 </svg>'''
     _save_svg_and_png("03_research_question_diagnostic", svg_str)
 
@@ -1057,21 +1065,20 @@ def build_04_eg1_vs_eg2_protocol_y2() -> None:
   {"".join(a_svg)}
   {"".join(b_svg)}
   {"".join(c_svg)}
-  <text x="36" y="{H - 14}" font-family="{PUB_FONT}" font-size="9.1" fill="{MUT}">Figure 4. Side-view pinhole geometry &amp; ground-line stopping (y2) offline verification (a, b), paired with a unified 3x3 real-robot benchmark protocol (c).</text>
 </svg>'''
     _save_svg_and_png("04_eg1_vs_eg2_protocol_y2", svg_str)
 
 
 def build_05_publications_awards_stack() -> None:
-    """Figure 5: Rounded Academic Summary — Research Timeline, Publications, Systems & Tag-Pill Stack."""
-    W, H = 1100, 622
+    """Figure 5: Standard Academic CV Summary — Timeline, Publications, Projects, Honors & Technical Skills."""
+    W, H = 1100, 646
     C1, C2, C3 = "#0072B2", "#009E73", "#D55E00"
     INK, MUT, RULE = "#111827", "#4B5563", "#D1D5DB"
 
-    # (a) Research & Engineering Progression Timeline (2024 - 2026, 4 balanced milestones)
+    # (a) Research & Engineering Progression Timeline (2024 - 2026)
     milestones = [
-        ("2024.05", "Multi-Agent QA (Liberty)", "LangGraph · PM & Lead", "Excellence Award", C3, "#FFF7ED"),
-        ("2024.10", "Hybrid RAG & Paper (Ladi)", "BM25+FAISS · JCCT 10(6)", "Best Proj. · IPACT", C2, "#ECFDF5"),
+        ("2024.05", "LangGraph Legal Agent (Liberty)", "Multi-Agent QA · PM & Lead", "AI System", C3, "#FFF7ED"),
+        ("2024.10", "Hybrid RAG & Paper (Ladi)", "BM25+FAISS · JCCT 10(6)", "System & KCI Paper", C2, "#ECFDF5"),
         ("2026.11", "On-Board VLA (EGVLA-1)", "1.13M/459.3M · SR 92.0%", "Published · JKSCI 31(11)", C1, "#EFF6FF"),
         ("2026.11-12", "Zero-Shot & E2E (EGVLA-2/3)", "SR 100% (45/45) · Soft-Loc", "Closed-Loop & E2E Study", C2, "#ECFDF5"),
     ]
@@ -1084,63 +1091,90 @@ def build_05_publications_awards_stack() -> None:
         tl_svg.append(f'<circle cx="{mx}" cy="73" r="9.0" fill="{tbg}" stroke="{col}" stroke-width="1.2"/>')
         tl_svg.append(f'<circle cx="{mx}" cy="73" r="4.5" fill="{col}"/>')
         tl_svg.append(f'<text x="{mx}" y="58" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{col}">{dt}</text>')
-        tl_svg.append(f'<rect x="{mx-116}" y="86" width="232" height="52" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>')
-        tl_svg.append(f'<text x="{mx}" y="102" text-anchor="middle" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">{html.escape(nm)}</text>')
+        tl_svg.append(f'<rect x="{mx-118}" y="86" width="236" height="52" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>')
+        tl_svg.append(f'<text x="{mx}" y="102" text-anchor="middle" font-family="{PUB_FONT}" font-size="9.0" font-weight="700" fill="{INK}">{html.escape(nm)}</text>')
         tl_svg.append(f'<text x="{mx}" y="115" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.9" fill="{MUT}">{html.escape(sub)}</text>')
         tl_svg.append(_pill(mx - 88, 120, 176, 15, tag, col, tbg, "", 7.2, True))
 
-    # (b) Peer-Reviewed Publications (Rounded Card + Pill Badges)
+    # (b) Publications (KCI Indexed)
     oy = 136
     p_svg = [
-        _sec_hdr(36, 34 + oy, 1064, "b", "Peer-Reviewed Journal Publications (KCI Indexed)", C2, "#ECFDF5"),
-        f'<rect x="36" y="{50+oy}" width="1028" height="114" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>',
+        _sec_hdr(36, 34 + oy, 1064, "b", "Publications (Peer-Reviewed KCI Journals)", C2, "#ECFDF5"),
+        f'<rect x="36" y="{50+oy}" width="1028" height="110" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>',
         f'<rect x="37" y="{51+oy}" width="1026" height="24" rx="11" fill="#F8FAFC"/>',
         f'<line x1="37" y1="{75+oy}" x2="1063" y2="{75+oy}" stroke="#CBD5E1" stroke-width="1.0"/>',
         f'<text x="48" y="{67+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">Venue</text>',
         f'<text x="150" y="{67+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">Role</text>',
-        f'<text x="234" y="{67+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">Official Title &amp; Bibliographic Details</text>',
+        f'<text x="234" y="{67+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">Title &amp; Bibliographic Details</text>',
         f'<text x="926" y="{67+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">Status</text>',
 
-        _pill(46, 82 + oy, 92, 18, "JKSCI 31(11)", C1, "#EFF6FF", "", 8.0, True),
-        f'<text x="150" y="{95+oy}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">1st Author</text>',
-        f'<text x="234" y="{94+oy}" font-family="{PUB_FONT}" font-size="8.5" font-weight="700" fill="{INK}">EdgeGround-VLA: A Lightweight Model Fusing Heterogeneous Grounding Encoders for Goal-Directed Navigation in Wheeled Robots</text>',
-        f'<text x="234" y="{109+oy}" font-family="{PUB_FONT}" font-size="8.1" fill="{MUT}">Min-Woo Lee, In-Yeop Choi · JKSCI Vol.31 No.11, pp.151-165 (KCI ART003405866) · 1.13M/459.3M (0.25%), Orin NX SR 92.0%</text>',
-        _pill(920, 82 + oy, 132, 19, "Published (2026.11)", C2, "#ECFDF5", "#6EE7B7", 8.0, True),
+        _pill(46, 81 + oy, 92, 18, "JKSCI 31(11)", C1, "#EFF6FF", "", 8.0, True),
+        f'<text x="150" y="{94+oy}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">1st Author</text>',
+        f'<text x="234" y="{93+oy}" font-family="{PUB_FONT}" font-size="8.5" font-weight="700" fill="{INK}">EdgeGround-VLA: A Lightweight Model Fusing Heterogeneous Grounding Encoders for Goal-Directed Navigation in Wheeled Robots</text>',
+        f'<text x="234" y="{107+oy}" font-family="{PUB_FONT}" font-size="8.1" fill="{MUT}">Min-Woo Lee, In-Yeop Choi · JKSCI Vol.31 No.11, pp.151-165 (KCI ART003405866) · 1.13M/459.3M (0.25%), Orin NX SR 92.0%</text>',
+        _pill(920, 81 + oy, 132, 19, "Published (2026.11)", C2, "#ECFDF5", "#6EE7B7", 8.0, True),
 
-        f'<rect x="42" y="{118+oy}" width="1016" height="40" rx="8" fill="#F8FAFC"/>',
-        _pill(46, 126 + oy, 92, 18, "JCCT 10(6)", C2, "#ECFDF5", "", 8.0, True),
-        f'<text x="150" y="{139+oy}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">2nd Author</text>',
-        f'<text x="234" y="{138+oy}" font-family="{PUB_FONT}" font-size="8.6" font-weight="700" fill="{INK}">Designing Conversational AI Services Using RAG-Based Loneliness Analysis for Koreans</text>',
-        f'<text x="234" y="{152+oy}" font-family="{PUB_FONT}" font-size="8.1" fill="{MUT}">JCCT Vol.10 No.6, pp.625-633 · KCI Indexed · IPACT 2024 Outstanding Paper Award</text>',
-        _pill(920, 126 + oy, 132, 19, "Published (2024.11)", C2, "#ECFDF5", "#6EE7B7", 8.0, True),
+        f'<rect x="42" y="{116+oy}" width="1016" height="39" rx="8" fill="#F8FAFC"/>',
+        _pill(46, 124 + oy, 92, 18, "JCCT 10(6)", C2, "#ECFDF5", "", 8.0, True),
+        f'<text x="150" y="{137+oy}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">2nd Author</text>',
+        f'<text x="234" y="{136+oy}" font-family="{PUB_FONT}" font-size="8.6" font-weight="700" fill="{INK}">Designing Conversational AI Services Using RAG-Based Loneliness Analysis for Koreans</text>',
+        f'<text x="234" y="{150+oy}" font-family="{PUB_FONT}" font-size="8.1" fill="{MUT}">JCCT Vol.10 No.6, pp.625-633 · KCI Indexed</text>',
+        _pill(920, 124 + oy, 132, 19, "Published (2024.11)", C2, "#ECFDF5", "#6EE7B7", 8.0, True),
     ]
 
-    # (c) Systems & Awards (Rounded Card) + (d) Tag-Pill Technical Stack
-    b_rows = [
-        ("Hybrid RAG Recommender (Ladi)", "KiwiBM25 + FAISS + CrossEncoder Reranking", "Best Project", C2, "#ECFDF5"),
-        ("LangGraph Legal Agent (Liberty)", "Multi-Agent QA Workflow (PM & Lead Arch.)", "Excellence", C3, "#FFF7ED"),
-        ("Capstone Design (2026-1)", "On-Board Wheeled Robot Navigation System", "Silver Prize", C1, "#EFF6FF"),
-        ("Hackathon & Academic Awards", "Kangnengthon Grand (2025) · SW 1st · AI Exc.", "3 Awards", C1, "#EFF6FF"),
+    # (c) Selected Projects (Left-Top)
+    proj_rows = [
+        ("On-Board & Generalizable VLA (EGVLA)", "Wheeled Robot Navigation · JKSCI & E2E Study", "2026", C1, "#EFF6FF"),
+        ("Hybrid RAG Routine Recommender (Ladi)", "KiwiBM25 + FAISS + CrossEncoder Reranking", "2024.10", C2, "#ECFDF5"),
+        ("LangGraph Legal QA Agent (Liberty)", "Multi-Agent Workflow · PM & Lead Architect", "2024.05", C3, "#FFF7ED"),
     ]
-    by0 = 222 + oy
-    brh = 37
-    bbot_c = by0 + 24 + len(b_rows) * brh - 4
+    py0 = 216 + oy
+    prh = 31
+    pbot = py0 + 20 + len(proj_rows) * prh - 2
     b_svg = [
-        _sec_hdr(36, 190 + oy, 574, "c", "AI Systems &amp; Honors", C1, "#EFF6FF"),
-        f'<rect x="36" y="{by0-18}" width="538" height="{bbot_c - (by0-18)}" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>',
-        f'<rect x="37" y="{by0-17}" width="536" height="25" rx="11" fill="#F8FAFC"/>',
-        f'<line x1="37" y1="{by0+8}" x2="573" y2="{by0+8}" stroke="#CBD5E1" stroke-width="1.0"/>',
-        f'<text x="48" y="{by0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">System / Honor</text>',
-        f'<text x="234" y="{by0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">Architecture / Scope</text>',
-        f'<text x="480" y="{by0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">Outcome</text>',
+        _sec_hdr(36, 186 + oy, 574, "c", "Selected Projects", C1, "#EFF6FF"),
+        f'<rect x="36" y="{py0-16}" width="538" height="{pbot - (py0-16)}" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>',
+        f'<rect x="37" y="{py0-15}" width="536" height="22" rx="11" fill="#F8FAFC"/>',
+        f'<line x1="37" y1="{py0+7}" x2="573" y2="{py0+7}" stroke="#CBD5E1" stroke-width="1.0"/>',
+        f'<text x="48" y="{py0}" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">Project</text>',
+        f'<text x="262" y="{py0}" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">Architecture / Role</text>',
+        f'<text x="502" y="{py0}" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">Period</text>',
     ]
-    for i, (nm, sc, out, ocol, obg) in enumerate(b_rows):
-        ry = by0 + 27 + i * brh
+    for i, (nm, sc, dt, col, bg) in enumerate(proj_rows):
+        ry = py0 + 25 + i * prh
         if i % 2 == 1:
-            b_svg.append(f'<rect x="42" y="{ry-17}" width="526" height="{brh-2}" rx="6" fill="#F8FAFC"/>')
-        b_svg.append(f'<text x="48" y="{ry}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">{html.escape(nm)}</text>')
-        b_svg.append(f'<text x="234" y="{ry}" font-family="{PUB_FONT}" font-size="8.2" fill="{MUT}">{html.escape(sc)}</text>')
-        b_svg.append(_pill(468, ry - 12, 98, 17, out, ocol, obg, "", 7.6, True))
+            b_svg.append(f'<rect x="42" y="{ry-15}" width="526" height="{prh-2}" rx="6" fill="#F8FAFC"/>')
+        b_svg.append(f'<text x="48" y="{ry}" font-family="{PUB_FONT}" font-size="8.5" font-weight="700" fill="{INK}">{html.escape(nm)}</text>')
+        b_svg.append(f'<text x="262" y="{ry}" font-family="{PUB_FONT}" font-size="7.9" fill="{MUT}">{html.escape(sc)}</text>')
+        b_svg.append(_pill(496, ry - 11, 66, 16, dt, col, bg, "", 7.4, True))
+
+    # (d) Honors & Awards (Left-Bottom, cleanly separated from Projects)
+    aw_rows = [
+        ("2026", "Kangnam Univ. Capstone Design Competition", "Silver Prize", C1, "#EFF6FF"),
+        ("2025", "Kangnengthon Hackathon (Dean of Eng.)", "Grand Prize", C2, "#ECFDF5"),
+        ("2024", "IPACT International Conference", "Outstanding Paper", C2, "#ECFDF5"),
+        ("2024", "SW & AI Academic Festivals", "1st (SW) · Exc. (AI)", C3, "#FFF7ED"),
+    ]
+    ay_hdr = pbot + 26
+    ay0 = ay_hdr + 30
+    arh = 29
+    abot = ay0 + 20 + len(aw_rows) * arh - 2
+    b_svg += [
+        _sec_hdr(36, ay_hdr, 574, "d", "Honors &amp; Awards", C3, "#FFF7ED"),
+        f'<rect x="36" y="{ay0-16}" width="538" height="{abot - (ay0-16)}" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>',
+        f'<rect x="37" y="{ay0-15}" width="536" height="22" rx="11" fill="#F8FAFC"/>',
+        f'<line x1="37" y1="{ay0+7}" x2="573" y2="{ay0+7}" stroke="#CBD5E1" stroke-width="1.0"/>',
+        f'<text x="48" y="{ay0}" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">Year</text>',
+        f'<text x="98" y="{ay0}" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">Competition / Venue</text>',
+        f'<text x="444" y="{ay0}" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">Distinction</text>',
+    ]
+    for i, (yr, comp, dist, col, bg) in enumerate(aw_rows):
+        ry = ay0 + 24 + i * arh
+        if i % 2 == 1:
+            b_svg.append(f'<rect x="42" y="{ry-15}" width="526" height="{arh-2}" rx="6" fill="#F8FAFC"/>')
+        b_svg.append(f'<text x="48" y="{ry}" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{MUT}">{yr}</text>')
+        b_svg.append(f'<text x="98" y="{ry}" font-family="{PUB_FONT}" font-size="8.5" font-weight="700" fill="{INK}">{html.escape(comp)}</text>')
+        b_svg.append(_pill(434, ry - 11, 130, 16, dist, col, bg, "", 7.4, True))
 
     def _tag_row(x_start: float, y_top: float, tags: list[str], col: str, bg: str) -> str:
         cx_t = x_start
@@ -1151,24 +1185,25 @@ def build_05_publications_awards_stack() -> None:
             cx_t += tw + 6.0
         return "".join(elems_t)
 
+    # (e) Technical Skills & Contact (Right Column)
     c_svg = [
-        _sec_hdr(604, 190 + oy, 1064, "d", "Core Technical Stack &amp; Links", C3, "#FFF7ED"),
+        _sec_hdr(604, 186 + oy, 1064, "e", "Technical Skills &amp; Links", C2, "#ECFDF5"),
 
-        f'<rect x="604" y="{206+oy}" width="460" height="60" rx="12" fill="#F8FAFC" stroke="#BFDBFE" stroke-width="1.2"/>',
-        f'<text x="616" y="{221+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{C1}">AI &amp; Vision-Language-Action (VLA)</text>',
-        _tag_row(616, 226 + oy, ["PyTorch", "HuggingFace", "LoRA/PEFT", "Flow Matching", "Florence-2"], C1, "#EFF6FF"),
-        _tag_row(616, 246 + oy, ["OWLv2", "Kosmos-2", "SigLIP", "PaliGemma2"], "#334155", "#FFFFFF"),
+        f'<rect x="604" y="{204+oy}" width="460" height="72" rx="12" fill="#F8FAFC" stroke="#BFDBFE" stroke-width="1.2"/>',
+        f'<text x="618" y="{222+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{C1}">AI &amp; Vision-Language-Action (VLA)</text>',
+        _tag_row(618, 229 + oy, ["PyTorch", "HuggingFace", "LoRA/PEFT", "Flow Matching", "Florence-2"], C1, "#EFF6FF"),
+        _tag_row(618, 251 + oy, ["OWLv2", "Kosmos-2", "SigLIP", "PaliGemma2"], "#334155", "#FFFFFF"),
 
-        f'<rect x="604" y="{273+oy}" width="460" height="44" rx="12" fill="#F8FAFC" stroke="#A7F3D0" stroke-width="1.2"/>',
-        f'<text x="616" y="{288+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{C2}">Robotics &amp; On-Device Deployment</text>',
-        _tag_row(616, 294 + oy, ["ROS2", "Jetson Orin NX", "10Hz ZOH Ctrl", "Ubuntu Linux"], C2, "#ECFDF5"),
+        f'<rect x="604" y="{286+oy}" width="460" height="54" rx="12" fill="#F8FAFC" stroke="#A7F3D0" stroke-width="1.2"/>',
+        f'<text x="618" y="{304+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{C2}">Robotics &amp; On-Device Deployment</text>',
+        _tag_row(618, 312 + oy, ["ROS2", "Jetson Orin NX", "10Hz ZOH Ctrl", "Ubuntu Linux"], C2, "#ECFDF5"),
 
-        f'<rect x="604" y="{324+oy}" width="460" height="44" rx="12" fill="#F8FAFC" stroke="#FED7AA" stroke-width="1.2"/>',
-        f'<text x="616" y="{339+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{C3}">Agent Orchestration &amp; Retrieval</text>',
-        _tag_row(616, 345 + oy, ["LangGraph", "FAISS", "KiwiBM25", "CrossEncoder", "FastAPI", "Git"], C3, "#FFF7ED"),
+        f'<rect x="604" y="{350+oy}" width="460" height="54" rx="12" fill="#F8FAFC" stroke="#FED7AA" stroke-width="1.2"/>',
+        f'<text x="618" y="{368+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{C3}">Agent Orchestration &amp; Retrieval</text>',
+        _tag_row(618, 376 + oy, ["LangGraph", "FAISS", "KiwiBM25", "CrossEncoder", "FastAPI", "Git"], C3, "#FFF7ED"),
 
-        f'<rect x="604" y="{375+oy}" width="460" height="30" rx="15" fill="#0F172A"/>',
-        f'<text x="834" y="{394+oy}" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.6" font-weight="700" fill="#FFFFFF">minuum.github.io/EdgeGroundVLA  |  github.com/minuum  |  minwool0357@gmail.com</text>',
+        f'<rect x="604" y="{418+oy}" width="460" height="32" rx="16" fill="#0F172A"/>',
+        f'<text x="834" y="{438+oy}" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.6" font-weight="700" fill="#FFFFFF">minuum.github.io/EdgeGroundVLA  |  github.com/minuum  |  minwool0357@gmail.com</text>',
     ]
 
     svg_str = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
@@ -1177,7 +1212,6 @@ def build_05_publications_awards_stack() -> None:
   {"".join(p_svg)}
   {"".join(b_svg)}
   {"".join(c_svg)}
-  <text x="36" y="{H - 12}" font-family="{PUB_FONT}" font-size="9.0" fill="{MUT}">Figure 5. Research &amp; engineering progression (2024-2026), KCI journal publications, real-robot &amp; agent systems, honors, and technical stack.</text>
 </svg>'''
     _save_svg_and_png("05_publications_awards_stack", svg_str)
 

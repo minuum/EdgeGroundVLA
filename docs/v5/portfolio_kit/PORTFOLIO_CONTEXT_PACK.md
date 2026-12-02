@@ -30,7 +30,7 @@
   - **Counterfactual Background-Swap Policy Flip Rate (↓)**: **`27.4% → 0.0%`**
   - **별도 언어 안전 게이트 헤드 (`1,536-d`, 10-Seed 오프라인 세션 재생 · 다물체 실기 미통합)**: 부정 지시어 정지율 **`99.5%`**, BBox 좌우 반전 방어율 **`94.3%`**
 
-### ③ EGVLA-3 (End-to-End Differentiable VLA · Soft-Loc Spatial Bottleneck)
+### ③ EGVLA-3 (End-to-End VLA · Soft-Loc Spatial Bottleneck)
 - **검증 범위 명시**: **오프라인 실기 프레임 재생 검증 완료 (`1,458` 프레임, 실기 폐루프 주행 미실시)**
 - **아키텍처 & 파라미터**: Florence-2 Decoder LoRA (`r=4`, `0.295M`) + Prefix-Forced `<loc_0~999>` Softmax Expectation (`Soft-Loc`, 문자열 파싱 `0%`) + Flow-Matching Head (`0.722M`) + Teacher KL Regularization (**총 학습 `1.017M / ~232M = 0.44%`**, Action→Decoder LoRA grad norm `0.142`)
 - **오프라인 핵심 지표**:

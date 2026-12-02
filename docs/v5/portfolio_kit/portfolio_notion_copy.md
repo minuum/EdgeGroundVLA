@@ -7,9 +7,9 @@
 
 ## 1. Overview · Standardized VLA Comparison & Architecture (EGVLA-1 → 3)
 
-- **EGVLA-1 (Modular VLA · JKSCI 2026 KCI 등재)**: Frozen OWLv2+Kosmos-2 위에 `8-Way Discrete MLP Policy`(이산 방향 분류 헤드, `1.13M / 459.3M = 0.25%`)만 학습해 Jetson Orin NX 단독(On-Board) Closed-Loop Success Rate(SR) `92.0%` (`276/300`; 학습 출발지 `95.0%`, VLM 지연 `1.96s fp32 / 1.02s fp16` · `10Hz` ZOH 제어) 달성
-- **EGVLA-2 (Modular VLA · Flow-Matching Action Chunking, H=8)**: Florence-2(0.23B)의 `<loc>` BBox와 `Continuous Flow-Matching Head`(`0.72M`, `50%` Background Feature Swap + 근접 선형 감속)를 결합해, 바퀴형 로봇+원격 GPU 서버 Closed-Loop 실기에서 학습 바구니 `30/30` 및 미학습(Zero-Shot) 의자 `15/15` = **SR `100%` (`45/45`, Collision Rate `0.0%`, 실기 지연 `397ms`)** 검증
-- **EGVLA-3 (End-to-End Differentiable VLA · Soft-Loc)**: 문자열 파싱을 제거하고 `Soft-Loc`(Softmax `<loc>` 토큰 기댓값)으로 Action Loss를 Decoder LoRA(`r=4`, 총 학습 `1.02M`)까지 역전파해, `Offline Replay`(`1,458` 실기 프레임 재현) 기준 미학습 의자 근접 정지 정확도를 `18.6%`(Hidden Latent E2E) → `97.7%`로 개선 *(실기 주행 검증 예정)*
+- **EGVLA-1 (Modular VLA · JKSCI 2026 KCI 등재 | vs. Cloud/Heavy VLM Nav)**: 클라우드·사전 인프라에 의존하는 기존 대형 VLM 내비게이션 대비, Frozen OWLv2+Kosmos-2 위에 `8-Way Discrete MLP Policy`(이산 방향 분류 헤드, `1.13M / 459.3M = 0.25%`)만 경량 학습해 Jetson Orin NX 단독(On-Board) Closed-Loop SR `92.0%` (`276/300`; 학습 출발지 `95.0%`, VLM 지연 `1.96s fp32 / 1.02s fp16` · `10Hz` ZOH 제어) 달성
+- **EGVLA-2 (Modular VLA · Flow-Matching H=8 | vs. EGVLA-1)**: 단일 학습 객체·8방향 이산 제어에 그쳤던 기존 EGVLA-1 대비, Florence-2(0.23B) `<loc>` BBox와 `Continuous Flow-Matching Head`(`0.72M`, `50%` Background Feature Swap + 근접 선형 감속)로 확장해 바퀴형 로봇+원격 GPU 서버 Closed-Loop 실기에서 학습 바구니 `30/30` 및 미학습(Zero-Shot) 의자 `15/15` = **SR `100%` (`45/45`, Collision Rate `0.0%`, 실기 지연 `397ms`)** 검증
+- **EGVLA-3 (End-to-End VLA · Soft-Loc | vs. EGVLA-2 Stop-Gradient & Hidden E2E)**: 문자열 파싱으로 VLM 역전파가 끊기던 EGVLA-2 및 공간 병목 없는 `1-Pass Hidden Latent E2E`(`18.6%` 정지) 대비, `Soft-Loc`(Softmax `<loc>` 토큰 기댓값)으로 Action Loss를 Decoder LoRA(`r=4`, 총 학습 `1.02M`)까지 역전파해 `Offline Replay`(`1,458` 실기 프레임) 기준 미학습 의자 근접 정지 정확도 `97.7%` 달성 *(실기 주행 검증 예정)*
 
 ![Figure 1. Qualitative Snapshot, Standardized VLA Benchmark Matrix & Tensor/Gradient Flow (EGVLA-1 vs 2 vs 3)](https://minuum.github.io/EdgeGroundVLA/v5/portfolio_kit/01_profile_roadmap.png)
 
@@ -45,31 +45,33 @@
 
 ---
 
-## 5. Publications · AI Systems · Technical Stack
+## 5. Curriculum Vitae · Publications · Projects · Honors & Skills
 
-- **Peer-Reviewed Journal Papers (KCI 등재 2편)**: EdgeGround-VLA (한국컴퓨터정보학회논문지 JKSCI 제31권 제11호 pp.151–165, 2026.11 게재, 제1저자 · `ART003405866`) · RAG 기반 고독감 분석 대화형 AI (JCCT 제10권 제6호 pp.625–633, 2024.11 게재, 제2저자 · IPACT 2024 우수논문상)
-- **AI Systems & Awards**: Hybrid RAG 기반 헬스케어 루틴 추천 시스템 (`Ladi` · 최우수상) · LangGraph 기반 법률 QA 멀티에이전트 시스템 (`Liberty` · PM/Lead Architect · 우수상) · 2026 캡스톤 디자인 은상 · 2025 강남톤 해커톤 대상
+- **Publications (KCI 등재 2편)**: EdgeGround-VLA (한국컴퓨터정보학회논문지 JKSCI 제31권 제11호 pp.151–165, 2026.11 게재, 제1저자 · `ART003405866`) · RAG 기반 고독감 분석 대화형 AI (JCCT 제10권 제6호 pp.625–633, 2024.11 게재, 제2저자)
+- **Selected Projects**: On-Board & Generalizable Navigation VLA (`EGVLA-1/2/3`) · Hybrid RAG 기반 헬스케어 루틴 추천 시스템 (`Ladi` · KiwiBM25+FAISS+CrossEncoder) · LangGraph 기반 법률 QA 멀티에이전트 시스템 (`Liberty` · PM & Lead Architect)
+- **Honors & Awards**: 2026 캡스톤 디자인 경진대회 은상 · 2025 강남톤 해커톤 대상(공과대학장상) · IPACT 2024 국제학술대회 우수논문상 · 2024 SW학술제 최우수상(1위) / AI학술제 우수상
 
-![Figure 5. Research Progression (2024–2026), KCI Journal Publications, AI Systems, Honors & Technical Stack](https://minuum.github.io/EdgeGroundVLA/v5/portfolio_kit/05_publications_awards_stack.png)
+![Figure 5. Standard Academic CV Summary — Progression, Publications, Projects, Honors & Technical Skills](https://minuum.github.io/EdgeGroundVLA/v5/portfolio_kit/05_publications_awards_stack.png)
 
 ---
 
 <details>
 <summary><b>세부 논문 · 프로젝트 · 수상 · 기술 스택 보기</b></summary>
 
-### Peer-Reviewed Journal Publications (KCI Indexed)
+### Publications (KCI Indexed)
 - EdgeGround-VLA: A Lightweight Model Fusing Heterogeneous Grounding Encoders for Goal-Directed Navigation in Wheeled Robots — Min-Woo Lee (1st Author), In-Yeop Choi. *Journal of The Korea Society of Computer and Information (JKSCI)*, Vol. 31, No. 11, pp. 151–165, Nov 2026 (KCI Indexed, `ART003405866`). https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART003405866
-- Designing Conversational AI Services Using RAG-Based Loneliness Analysis for Koreans — Min-Woo Lee (2nd Author) et al. *The Journal of the Convergence on Culture Technology (JCCT)*, Vol. 10, No. 6, pp. 625–633, Nov 2024 (KCI Indexed · IPACT 2024 Outstanding Paper Award).
+- Designing Conversational AI Services Using RAG-Based Loneliness Analysis for Koreans — Min-Woo Lee (2nd Author) et al. *The Journal of the Convergence on Culture Technology (JCCT)*, Vol. 10, No. 6, pp. 625–633, Nov 2024 (KCI Indexed).
 
-### AI Systems & Projects
-- Hybrid Retrieval Routine Recommender (Ladi, 2024.10): KiwiBM25 + FAISS + CrossEncoder Reranking 기반 개인화 추천 시스템 — Best Project Award.
-- Legal QA Multi-Agent Workflow System (Liberty, 2024.05): LangGraph 기반 법률 질의응답 멀티에이전트 (PM & Lead Architect) — Excellence Award.
+### Selected Projects
+- On-Board & Generalizable Navigation VLA (EGVLA-1/2/3, 2026): 바퀴형 모바일 로봇 목표 지향 VLA 설계·검증 (JKSCI 2026 등재 및 Zero-Shot 일반화 연구).
+- Hybrid RAG Routine Recommender (Ladi, 2024.10): KiwiBM25 + FAISS + CrossEncoder Reranking 기반 개인화 추천 시스템.
+- LangGraph Legal QA Multi-Agent System (Liberty, 2024.05): LangGraph 기반 법률 질의응답 멀티에이전트 (PM & Lead Architect).
 
-### Awards & Honors
-- 2026-1 Kangnam Univ. Capstone Design Competition — Silver Prize
-- 2025 Kangnengthon Hackathon — Grand Prize (Dean of College of Engineering Award)
-- IPACT 2024 International Conference — Outstanding Paper Award
-- 2024 Software Academic Festival (1st Prize) · AI Academic Festival (Excellence Award) · K-HTML Hackathon
+### Honors & Awards
+- 2026 · Kangnam Univ. Capstone Design Competition — Silver Prize
+- 2025 · Kangnengthon Hackathon — Grand Prize (Dean of College of Engineering Award)
+- 2024 · IPACT International Conference — Outstanding Paper Award
+- 2024 · Kangnam Univ. Software Academic Festival (1st Prize) · AI Academic Festival (Excellence Award)
 
 ### Technical Stack
 - Vision-Language-Action & ML: PyTorch, HuggingFace, LoRA/PEFT, Flow Matching (Action Chunking), Florence-2, OWLv2, Kosmos-2, SigLIP, PaliGemma2
