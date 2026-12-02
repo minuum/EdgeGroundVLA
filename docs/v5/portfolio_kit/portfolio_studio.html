@@ -170,7 +170,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const STORAGE_KEY = "minwoo_portfolio_studio_v13";
+const STORAGE_KEY = "minwoo_portfolio_studio_v14";
 const DEFAULT_IMG_BASE = "https://minuum.github.io/EdgeGroundVLA/v5/portfolio_kit";
 const KCI_PAPER_URL = "https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART003405866";
 const API_BASE = location.protocol === "file:" ? "http://127.0.0.1:8001/api/notion" : "/api/notion";
@@ -214,10 +214,10 @@ const DEFAULT_DATA = {
     {
       id: "sec5",
       enabled: true,
-      heading: "5. Publications · Robotics/Agent Systems · Technical Stack",
-      body: "- Peer-Reviewed Journal Papers (KCI 등재 2편): EdgeGround-VLA (한국컴퓨터정보학회논문지 JKSCI 제31권 제11호 pp.151–165, 2026.11 게재, 제1저자 · ART003405866) · RAG 기반 고독감 분석 대화형 AI (JCCT 제10권 제6호 pp.625–633, 2024.11 게재, 제2저자 · IPACT 2024 우수논문상)\n- Robotics & Multi-Agent Systems · Awards: Serbot 2 Jetson+ROS2 구동 스택 통합(2025.01–03) · Ladi Hybrid RAG 추천 시스템(최우수상) · Liberty LangGraph 법률 멀티에이전트(PM/Lead Architect, 우수상) · 2026 캡스톤 은상 · 2025 강남톤 해커톤 대상",
+      heading: "5. Publications · AI Systems · Technical Stack",
+      body: "- Peer-Reviewed Journal Papers (KCI 등재 2편): EdgeGround-VLA (한국컴퓨터정보학회논문지 JKSCI 제31권 제11호 pp.151–165, 2026.11 게재, 제1저자 · ART003405866) · RAG 기반 고독감 분석 대화형 AI (JCCT 제10권 제6호 pp.625–633, 2024.11 게재, 제2저자 · IPACT 2024 우수논문상)\n- AI Systems & Awards: Hybrid RAG 기반 헬스케어 루틴 추천 시스템 (Ladi · 최우수상) · LangGraph 기반 법률 QA 멀티에이전트 시스템 (Liberty · PM/Lead Architect · 우수상) · 2026 캡스톤 디자인 은상 · 2025 강남톤 해커톤 대상",
       img: "05_publications_awards_stack.png",
-      imgCaption: "Figure 5. Research Progression (2024–2026), KCI Journal Publications, Systems, Honors & Technical Stack"
+      imgCaption: "Figure 5. Research Progression (2024–2026), KCI Journal Publications, AI Systems, Honors & Technical Stack"
     }
   ],
   details: [
@@ -229,11 +229,10 @@ const DEFAULT_DATA = {
       ]
     },
     {
-      title: "Robotics & AI Systems",
+      title: "AI Systems & Projects",
       items: [
-        "Serbot 2 Omnidirectional Robot Platform Integration (2025.01–03): NVIDIA Jetson Orin NX Ubuntu Linux setup, ROS2 sensor/driver nodes, and 3-DoF kiwi-drive locomotion control stack.",
-        "Ladi (2024.10): Hybrid Retrieval Routine Recommender (KiwiBM25 + FAISS + CrossEncoder Reranking) — Best Project Award.",
-        "Liberty (2024.05): Legal QA Multi-Agent Workflow System (LangGraph, PM & Lead Architect) — Excellence Award."
+        "Hybrid Retrieval Routine Recommender (Ladi, 2024.10): KiwiBM25 + FAISS + CrossEncoder Reranking 기반 개인화 추천 시스템 — Best Project Award.",
+        "Legal QA Multi-Agent Workflow System (Liberty, 2024.05): LangGraph 기반 법률 질의응답 멀티에이전트 (PM & Lead Architect) — Excellence Award."
       ]
     },
     {

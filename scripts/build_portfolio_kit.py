@@ -1068,27 +1068,26 @@ def build_05_publications_awards_stack() -> None:
     C1, C2, C3 = "#0072B2", "#009E73", "#D55E00"
     INK, MUT, RULE = "#111827", "#4B5563", "#D1D5DB"
 
-    # (a) Research & Engineering Progression Timeline (2024 - 2026)
+    # (a) Research & Engineering Progression Timeline (2024 - 2026, 4 balanced milestones)
     milestones = [
-        ("2024.05", "Liberty", "LangGraph Multi-Agent", "Excellence Award", C3, "#FFF7ED"),
-        ("2024.10", "Ladi & JCCT", "RAG System & KCI Paper", "IPACT Outstanding", C2, "#ECFDF5"),
-        ("2025.03", "Serbot 2 Stack", "Jetson Linux + ROS2 Ctrl", "Platform Integration", C1, "#EFF6FF"),
-        ("2026.11", "EGVLA-1 (KCI)", "On-Board VLA · SR 92.0%", "Published · JKSCI 31(11)", C2, "#ECFDF5"),
-        ("2026.11-12", "EGVLA-2 & 3", "Zero-Shot SR 100% · Soft-Loc", "45/45 + 30/30 Real & E2E", C1, "#EFF6FF"),
+        ("2024.05", "Multi-Agent QA (Liberty)", "LangGraph · PM & Lead", "Excellence Award", C3, "#FFF7ED"),
+        ("2024.10", "Hybrid RAG & Paper (Ladi)", "BM25+FAISS · JCCT 10(6)", "Best Proj. · IPACT", C2, "#ECFDF5"),
+        ("2026.11", "On-Board VLA (EGVLA-1)", "1.13M/459.3M · SR 92.0%", "Published · JKSCI 31(11)", C1, "#EFF6FF"),
+        ("2026.11-12", "Zero-Shot & E2E (EGVLA-2/3)", "SR 100% (45/45) · Soft-Loc", "Closed-Loop & E2E Study", C2, "#ECFDF5"),
     ]
     tl_svg = [
         _sec_hdr(36, 34, 1064, "a", "Research &amp; Engineering Progression (2024 – 2026)", C1, "#EFF6FF"),
-        f'<line x1="92" y1="73" x2="1008" y2="73" stroke="#CBD5E1" stroke-width="3.0" stroke-linecap="round"/>',
+        f'<line x1="120" y1="73" x2="980" y2="73" stroke="#CBD5E1" stroke-width="3.0" stroke-linecap="round"/>',
     ]
     for i, (dt, nm, sub, tag, col, tbg) in enumerate(milestones):
-        mx = 128 + i * 211
+        mx = 154 + i * 264
         tl_svg.append(f'<circle cx="{mx}" cy="73" r="9.0" fill="{tbg}" stroke="{col}" stroke-width="1.2"/>')
         tl_svg.append(f'<circle cx="{mx}" cy="73" r="4.5" fill="{col}"/>')
         tl_svg.append(f'<text x="{mx}" y="58" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{col}">{dt}</text>')
-        tl_svg.append(f'<rect x="{mx-90}" y="86" width="180" height="52" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>')
-        tl_svg.append(f'<text x="{mx}" y="102" text-anchor="middle" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{INK}">{html.escape(nm)}</text>')
+        tl_svg.append(f'<rect x="{mx-116}" y="86" width="232" height="52" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>')
+        tl_svg.append(f'<text x="{mx}" y="102" text-anchor="middle" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">{html.escape(nm)}</text>')
         tl_svg.append(f'<text x="{mx}" y="115" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.9" fill="{MUT}">{html.escape(sub)}</text>')
-        tl_svg.append(_pill(mx - 76, 120, 152, 15, tag, col, tbg, "", 7.2, True))
+        tl_svg.append(_pill(mx - 88, 120, 176, 15, tag, col, tbg, "", 7.2, True))
 
     # (b) Peer-Reviewed Publications (Rounded Card + Pill Badges)
     oy = 136
@@ -1118,29 +1117,29 @@ def build_05_publications_awards_stack() -> None:
 
     # (c) Systems & Awards (Rounded Card) + (d) Tag-Pill Technical Stack
     b_rows = [
-        ("Serbot 2 Integration", "Jetson Orin Linux + ROS2 driver & locomotion stack", "2025.01-03", C1, "#EFF6FF"),
-        ("Ladi (RAG System)", "KiwiBM25 + FAISS + CrossEncoder routine recommender", "Best Project", C2, "#ECFDF5"),
-        ("Liberty (Multi-Agent)", "LangGraph legal QA multi-agent (PM & Lead Architect)", "Excellence", C3, "#FFF7ED"),
-        ("Honors & Competitions", "Capstone Silver (2026) · Kangnengthon Grand (2025)", "SW 1st · AI Exc.", C1, "#EFF6FF"),
+        ("Hybrid RAG Recommender (Ladi)", "KiwiBM25 + FAISS + CrossEncoder Reranking", "Best Project", C2, "#ECFDF5"),
+        ("LangGraph Legal Agent (Liberty)", "Multi-Agent QA Workflow (PM & Lead Arch.)", "Excellence", C3, "#FFF7ED"),
+        ("Capstone Design (2026-1)", "On-Board Wheeled Robot Navigation System", "Silver Prize", C1, "#EFF6FF"),
+        ("Hackathon & Academic Awards", "Kangnengthon Grand (2025) · SW 1st · AI Exc.", "3 Awards", C1, "#EFF6FF"),
     ]
     by0 = 222 + oy
     brh = 37
     bbot_c = by0 + 24 + len(b_rows) * brh - 4
     b_svg = [
-        _sec_hdr(36, 190 + oy, 574, "c", "Robotics / Agent Systems &amp; Honors", C1, "#EFF6FF"),
+        _sec_hdr(36, 190 + oy, 574, "c", "AI Systems &amp; Honors", C1, "#EFF6FF"),
         f'<rect x="36" y="{by0-18}" width="538" height="{bbot_c - (by0-18)}" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>',
         f'<rect x="37" y="{by0-17}" width="536" height="25" rx="11" fill="#F8FAFC"/>',
         f'<line x1="37" y1="{by0+8}" x2="573" y2="{by0+8}" stroke="#CBD5E1" stroke-width="1.0"/>',
-        f'<text x="48" y="{by0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">Project / Honor</text>',
-        f'<text x="182" y="{by0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">Scope</text>',
+        f'<text x="48" y="{by0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">System / Honor</text>',
+        f'<text x="234" y="{by0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">Architecture / Scope</text>',
         f'<text x="480" y="{by0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">Outcome</text>',
     ]
     for i, (nm, sc, out, ocol, obg) in enumerate(b_rows):
         ry = by0 + 27 + i * brh
         if i % 2 == 1:
             b_svg.append(f'<rect x="42" y="{ry-17}" width="526" height="{brh-2}" rx="6" fill="#F8FAFC"/>')
-        b_svg.append(f'<text x="48" y="{ry}" font-family="{PUB_FONT}" font-size="9.0" font-weight="700" fill="{INK}">{html.escape(nm)}</text>')
-        b_svg.append(f'<text x="182" y="{ry}" font-family="{PUB_FONT}" font-size="8.3" fill="{MUT}">{html.escape(sc)}</text>')
+        b_svg.append(f'<text x="48" y="{ry}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">{html.escape(nm)}</text>')
+        b_svg.append(f'<text x="234" y="{ry}" font-family="{PUB_FONT}" font-size="8.2" fill="{MUT}">{html.escape(sc)}</text>')
         b_svg.append(_pill(468, ry - 12, 98, 17, out, ocol, obg, "", 7.6, True))
 
     def _tag_row(x_start: float, y_top: float, tags: list[str], col: str, bg: str) -> str:

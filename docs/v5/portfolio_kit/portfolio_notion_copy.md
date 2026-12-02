@@ -45,12 +45,12 @@
 
 ---
 
-## 5. Publications · Robotics/Agent Systems · Technical Stack
+## 5. Publications · AI Systems · Technical Stack
 
 - **Peer-Reviewed Journal Papers (KCI 등재 2편)**: EdgeGround-VLA (한국컴퓨터정보학회논문지 JKSCI 제31권 제11호 pp.151–165, 2026.11 게재, 제1저자 · `ART003405866`) · RAG 기반 고독감 분석 대화형 AI (JCCT 제10권 제6호 pp.625–633, 2024.11 게재, 제2저자 · IPACT 2024 우수논문상)
-- **Robotics & Multi-Agent Systems · Awards**: Serbot 2 Jetson+ROS2 구동 스택 통합(2025.01–03) · Ladi Hybrid RAG 추천 시스템(최우수상) · Liberty LangGraph 법률 멀티에이전트(PM/Lead Architect, 우수상) · 2026 캡스톤 은상 · 2025 강남톤 해커톤 대상
+- **AI Systems & Awards**: Hybrid RAG 기반 헬스케어 루틴 추천 시스템 (`Ladi` · 최우수상) · LangGraph 기반 법률 QA 멀티에이전트 시스템 (`Liberty` · PM/Lead Architect · 우수상) · 2026 캡스톤 디자인 은상 · 2025 강남톤 해커톤 대상
 
-![Figure 5. Research Progression (2024–2026), KCI Journal Publications, Systems, Honors & Technical Stack](https://minuum.github.io/EdgeGroundVLA/v5/portfolio_kit/05_publications_awards_stack.png)
+![Figure 5. Research Progression (2024–2026), KCI Journal Publications, AI Systems, Honors & Technical Stack](https://minuum.github.io/EdgeGroundVLA/v5/portfolio_kit/05_publications_awards_stack.png)
 
 ---
 
@@ -61,10 +61,9 @@
 - EdgeGround-VLA: A Lightweight Model Fusing Heterogeneous Grounding Encoders for Goal-Directed Navigation in Wheeled Robots — Min-Woo Lee (1st Author), In-Yeop Choi. *Journal of The Korea Society of Computer and Information (JKSCI)*, Vol. 31, No. 11, pp. 151–165, Nov 2026 (KCI Indexed, `ART003405866`). https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART003405866
 - Designing Conversational AI Services Using RAG-Based Loneliness Analysis for Koreans — Min-Woo Lee (2nd Author) et al. *The Journal of the Convergence on Culture Technology (JCCT)*, Vol. 10, No. 6, pp. 625–633, Nov 2024 (KCI Indexed · IPACT 2024 Outstanding Paper Award).
 
-### Robotics & AI Systems
-- Serbot 2 Omnidirectional Robot Platform Integration (2025.01–03): NVIDIA Jetson Orin NX Ubuntu Linux setup, ROS2 sensor/driver nodes, and 3-DoF kiwi-drive locomotion control stack.
-- Ladi (2024.10): Hybrid Retrieval Routine Recommender (KiwiBM25 + FAISS + CrossEncoder Reranking) — Best Project Award.
-- Liberty (2024.05): Legal QA Multi-Agent Workflow System (LangGraph, PM & Lead Architect) — Excellence Award.
+### AI Systems & Projects
+- Hybrid Retrieval Routine Recommender (Ladi, 2024.10): KiwiBM25 + FAISS + CrossEncoder Reranking 기반 개인화 추천 시스템 — Best Project Award.
+- Legal QA Multi-Agent Workflow System (Liberty, 2024.05): LangGraph 기반 법률 질의응답 멀티에이전트 (PM & Lead Architect) — Excellence Award.
 
 ### Awards & Honors
 - 2026-1 Kangnam Univ. Capstone Design Competition — Silver Prize
