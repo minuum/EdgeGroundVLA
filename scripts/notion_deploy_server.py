@@ -271,6 +271,12 @@ def _deploy_to_notion(token: str, page_id: str, payload: dict) -> dict:
 
 
 class UnifiedHandler(SimpleHTTPRequestHandler):
+    def log_message(self, format: str, *args: object) -> None:
+        try:
+            super().log_message(format, *args)
+        except OSError:
+            pass
+
     def _send_json(self, code: int, obj: dict) -> None:
         raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)

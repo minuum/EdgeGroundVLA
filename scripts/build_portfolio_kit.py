@@ -76,37 +76,95 @@ PUB_FONT = "Liberation Sans, DejaVu Sans, Helvetica, Arial, sans-serif"
 PUB_MONO = "DejaVu Sans Mono, Liberation Mono, monospace"
 
 
+def _pill(
+    x: float, y: float, w: float, h: float, text: str,
+    fg: str, bg: str, bd: str = "", fs: float = 8.2, mono: bool = False,
+) -> str:
+    """학술 피겨용 깔끔한 캡슐(Pill) 배지 컴포넌트."""
+    rx = h / 2.0
+    stroke_attr = f' stroke="{bd}" stroke-width="0.9"' if bd else ""
+    ff = PUB_MONO if mono else PUB_FONT
+    return (
+        f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{rx:.1f}" fill="{bg}"{stroke_attr}/>'
+        f'<text x="{x + w/2:.1f}" y="{y + h/2 + fs*0.35:.1f}" text-anchor="middle" font-family="{ff}" font-size="{fs}" font-weight="700" fill="{fg}">{html.escape(text)}</text>'
+    )
+
+
+def _sec_hdr(x: float, y: float, x_end: float, tag: str, title: str, col: str = "#0072B2", bg: str = "#EFF6FF") -> str:
+    """둥근 인덱스 알약(a/b/c/d)과 부드러운 구분선을 결합한 모던 학술 섹션 헤더."""
+    return (
+        f'<rect x="{x}" y="{y - 13}" width="24" height="18" rx="9" fill="{bg}" stroke="{col}" stroke-width="0.9"/>'
+        f'<text x="{x + 12}" y="{y - 1}" text-anchor="middle" font-family="{PUB_FONT}" font-size="9.5" font-weight="700" fill="{col}">{html.escape(tag)}</text>'
+        f'<text x="{x + 31}" y="{y}" font-family="{PUB_FONT}" font-size="12.0" font-weight="700" fill="#111827">{title}</text>'
+        f'<line x1="{x}" y1="{y + 10}" x2="{x_end}" y2="{y + 10}" stroke="#E2E8F0" stroke-width="1.1" stroke-linecap="round"/>'
+    )
+
+
 def _draw_pub_frame(
     x0: float, y0: float, w: float, h: float, img_uri: str, cid: str,
     bbox: tuple[float, float, float], col: str, dash: str,
     title_lbl: str, box_lbl: str, ang_deg: float, out_lbl: str,
+    chunk_h: int = 1,
 ) -> str:
-    """CVPR/ICRA 논문 스타일의 동일 프레임 추론 패널 (직각 프레임, Okabe-Ito 컬러, 깔끔한 캡션)."""
+    """모던 학술 스타일 동일 프레임 추론 패널 (둥근 프레임 + H=1 이산 나침반 vs H=8 연속 곡선 궤적 롤아웃)."""
     cx, cy, area = bbox
     side = math.sqrt(max(0.002, area))
     bw = min(0.85, side * 1.15) * w
     bh = min(0.85, side / 1.15) * h
-    bx = x0 + max(2.0, min(w - bw - 2.0, cx * w - bw / 2.0))
-    by = y0 + max(2.0, min(h - bh - 2.0, cy * h - bh / 2.0))
+    bx = x0 + max(4.0, min(w - bw - 4.0, cx * w - bw / 2.0))
+    by = y0 + max(4.0, min(h - bh - 4.0, cy * h - bh / 2.0))
     da = f' stroke-dasharray="{dash}"' if dash else ""
 
-    ox, oy = x0 + w * 0.5, y0 + h - 8.0
+    ox, oy = x0 + w * 0.5, y0 + h - 10.0
     rad = math.radians(ang_deg)
-    length = 56.0
+    length = 58.0
     tx = ox + math.sin(rad) * length
     ty = oy - math.cos(rad) * length
 
+    if chunk_h == 1:
+        # 8-방향 양자화 부채꼴 가이드 + 직선 단일 스텝 벡터
+        spokes = []
+        for a_sp in (-60, -35, 0, 35, 60):
+            r_sp = math.radians(a_sp)
+            sx2 = ox + math.sin(r_sp) * 38.0
+            sy2 = oy - math.cos(r_sp) * 38.0
+            spokes.append(f'<line x1="{ox:.1f}" y1="{oy:.1f}" x2="{sx2:.1f}" y2="{sy2:.1f}" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.1" stroke-dasharray="2 2"/>')
+        traj_svg = (
+            "".join(spokes)
+            + f'<line x1="{ox:.1f}" y1="{oy:.1f}" x2="{tx:.1f}" y2="{ty:.1f}" stroke="{col}" stroke-width="3.4" stroke-linecap="round"/>'
+            + f'<circle cx="{tx:.1f}" cy="{ty:.1f}" r="4.2" fill="{col}" stroke="#FFFFFF" stroke-width="1.2"/>'
+        )
+    else:
+        # H=8 연속 Flow-Matching 곡선 롤아웃 + 8개 호라이즌 웨이포인트
+        ctrl_x = ox + math.sin(rad) * (length * 0.22)
+        ctrl_y = oy - length * 0.62
+        dots = []
+        for step_i in range(1, 9):
+            u = step_i / 8.0
+            px_u = (1 - u) ** 2 * ox + 2 * (1 - u) * u * ctrl_x + u ** 2 * tx
+            py_u = (1 - u) ** 2 * oy + 2 * (1 - u) * u * ctrl_y + u ** 2 * ty
+            r_u = 2.0 if step_i < 8 else 4.2
+            st_u = ' stroke="#FFFFFF" stroke-width="1.2"' if step_i == 8 else ""
+            dots.append(f'<circle cx="{px_u:.1f}" cy="{py_u:.1f}" r="{r_u}" fill="{col}"{st_u}/>')
+        traj_svg = (
+            f'<path d="M {ox:.1f},{oy:.1f} Q {ctrl_x:.1f},{ctrl_y:.1f} {tx:.1f},{ty:.1f}" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="6.5" stroke-linecap="round"/>'
+            f'<path d="M {ox:.1f},{oy:.1f} Q {ctrl_x:.1f},{ctrl_y:.1f} {tx:.1f},{ty:.1f}" fill="none" stroke="{col}" stroke-width="2.8" stroke-linecap="round"/>'
+            + "".join(dots)
+        )
+
+    lbl_w = max(108.0, len(box_lbl) * 5.4 + 12.0)
+    lbl_y = max(y0 + 4.0, by - 18.0)
     return f'''
-    <text x="{x0}" y="{y0 - 8}" font-family="{PUB_FONT}" font-size="11.5" font-weight="700" fill="{col}">{html.escape(title_lbl)}</text>
-    <clipPath id="{cid}"><rect x="{x0}" y="{y0}" width="{w}" height="{h}"/></clipPath>
+    <text x="{x0 + 2}" y="{y0 - 8}" font-family="{PUB_FONT}" font-size="11.0" font-weight="700" fill="{col}">{html.escape(title_lbl)}</text>
+    <clipPath id="{cid}"><rect x="{x0}" y="{y0}" width="{w}" height="{h}" rx="10"/></clipPath>
     <image href="{img_uri}" x="{x0}" y="{y0}" width="{w}" height="{h}" preserveAspectRatio="xMidYMid slice" clip-path="url(#{cid})"/>
-    <rect x="{x0}" y="{y0}" width="{w}" height="{h}" fill="none" stroke="#111827" stroke-width="0.9"/>
-    <rect x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bh:.1f}" fill="none" stroke="{col}" stroke-width="2.2"{da}/>
-    <rect x="{bx:.1f}" y="{max(y0+2, by-15):.1f}" width="106" height="14" fill="rgba(255,255,255,0.88)"/>
-    <text x="{bx+3:.1f}" y="{max(y0+12, by-5):.1f}" font-family="{PUB_MONO}" font-size="8.8" font-weight="700" fill="{col}">{html.escape(box_lbl)}</text>
-    <line x1="{ox:.1f}" y1="{oy:.1f}" x2="{tx:.1f}" y2="{ty:.1f}" stroke="{col}" stroke-width="3.2" stroke-linecap="round"/>
-    <circle cx="{tx:.1f}" cy="{ty:.1f}" r="3.8" fill="{col}"/>
-    <text x="{x0 + w/2}" y="{y0 + h + 16}" text-anchor="middle" font-family="{PUB_MONO}" font-size="9.6" font-weight="700" fill="#111827">{html.escape(out_lbl)}</text>
+    <rect x="{x0}" y="{y0}" width="{w}" height="{h}" rx="10" fill="none" stroke="#CBD5E1" stroke-width="1.3"/>
+    <rect x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="4" fill="none" stroke="{col}" stroke-width="2.2"{da}/>
+    <rect x="{bx:.1f}" y="{lbl_y:.1f}" width="{lbl_w:.1f}" height="16" rx="8" fill="rgba(255,255,255,0.92)" stroke="{col}" stroke-width="0.8"/>
+    <text x="{bx + lbl_w/2:.1f}" y="{lbl_y + 11.2:.1f}" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{col}">{html.escape(box_lbl)}</text>
+    {traj_svg}
+    <rect x="{x0 + 8}" y="{y0 + h + 6}" width="{w - 16}" height="21" rx="10.5" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.0"/>
+    <text x="{x0 + w/2}" y="{y0 + h + 20}" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.9" font-weight="700" fill="#111827">{html.escape(out_lbl)}</text>
     '''
 
 
@@ -215,43 +273,43 @@ def _mini_icon(kind: str, x: float, y: float, col: str) -> str:
 
 
 def _arch_box(x: float, y: float, w: float, h: float, title: str, data_ex: str, sub: str, frozen: bool, col: str, icon_kind: str = "") -> str:
-    """3단 고밀도 아키텍처 박스: [제목] -> [실제 값/데이터 구조 코드 칩] -> [간단 설명]."""
-    bg = "#F3F4F6" if frozen else "#FFFFFF"
-    stroke = "#9CA3AF" if frozen else col
-    sw = "1.0" if frozen else "1.4"
-    tc = "#374151" if frozen else "#111827"
-    sc = "#6B7280" if frozen else "#4B5563"
-    chip_bg = "#E5E7EB" if frozen else "#F8FAFC"
-    chip_fg = "#1F2937" if frozen else col
-    chip_bd = "#D1D5DB" if frozen else "#E2E8F0"
-    status_icon = _lock_icon(x + w - 13, y + 5) if frozen else _train_icon(x + w - 13, y + 5, col)
-    left_icon = _mini_icon(icon_kind, x + 7, y + (h - 20) / 2, col) if icon_kind else ""
-    tx = x + (35 if icon_kind else 8)
-    cw = w - (42 if icon_kind else 16)
+    """둥근 모던 아키텍처 카드 (rx=11): [제목 + 상태 아이콘] -> [둥근 데이터 캡슐] -> [보조 설명]."""
+    bg = "#F8FAFC" if frozen else "#FFFFFF"
+    stroke = "#CBD5E1" if frozen else col
+    sw = "1.1" if frozen else "1.5"
+    tc = "#334155" if frozen else "#0F172A"
+    sc = "#64748B" if frozen else "#475569"
+    chip_bg = "#EEF2F6" if frozen else ("#EFF6FF" if col == "#0072B2" else ("#ECFDF5" if col == "#009E73" else "#FFF7ED"))
+    chip_fg = "#334155" if frozen else col
+    chip_bd = "#CBD5E1" if frozen else col
+    status_icon = _lock_icon(x + w - 15, y + 6) if frozen else _train_icon(x + w - 15, y + 6, col)
+    left_icon = _mini_icon(icon_kind, x + 8, y + (h - 20) / 2, col) if icon_kind else ""
+    tx = x + (36 if icon_kind else 10)
+    cw = w - (44 if icon_kind else 20)
     return (
-        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="{bg}" stroke="{stroke}" stroke-width="{sw}"/>'
+        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="11" fill="{bg}" stroke="{stroke}" stroke-width="{sw}"/>'
         f'{left_icon}{status_icon}'
-        f'<text x="{tx}" y="{y + 16}" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{tc}">{html.escape(title)}</text>'
-        f'<rect x="{tx}" y="{y + 21}" width="{cw}" height="17" rx="2" fill="{chip_bg}" stroke="{chip_bd}" stroke-width="0.7"/>'
-        f'<text x="{tx + 4}" y="{y + 32.5}" font-family="{PUB_MONO}" font-size="7.5" font-weight="700" fill="{chip_fg}">{html.escape(data_ex)}</text>'
-        f'<text x="{tx}" y="{y + 51}" font-family="{PUB_FONT}" font-size="8.0" fill="{sc}">{html.escape(sub)}</text>'
+        f'<text x="{tx}" y="{y + 16}" font-family="{PUB_FONT}" font-size="9.3" font-weight="700" fill="{tc}">{html.escape(title)}</text>'
+        f'<rect x="{tx}" y="{y + 21}" width="{cw}" height="18" rx="6" fill="{chip_bg}" stroke="{chip_bd}" stroke-opacity="0.45" stroke-width="0.8"/>'
+        f'<text x="{tx + 5}" y="{y + 33}" font-family="{PUB_MONO}" font-size="7.4" font-weight="700" fill="{chip_fg}">{html.escape(data_ex)}</text>'
+        f'<text x="{tx}" y="{y + 51}" font-family="{PUB_FONT}" font-size="7.9" fill="{sc}">{html.escape(sub)}</text>'
     )
 
 
 def _sg_badge(cx: float, cy: float) -> str:
-    """학회 표준 Stop-Gradient (SG) 마커."""
+    """학회 표준 Stop-Gradient (SG) 둥근 캡슐 마커."""
     return (
-        f'<rect x="{cx - 11}" y="{cy - 8}" width="22" height="16" rx="2" fill="#FFFFFF" stroke="#6B7280" stroke-width="1.0"/>'
-        f'<text x="{cx}" y="{cy + 3.2}" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="#4B5563">SG</text>'
+        f'<rect x="{cx - 13}" y="{cy - 8.5}" width="26" height="17" rx="8.5" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.1"/>'
+        f'<text x="{cx}" y="{cy + 3.0}" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.0" font-weight="700" fill="#475569">SG</text>'
     )
 
 
 def _sparkbar(x: float, y: float, w: float, pct: float, col: str) -> str:
-    """테이블 핵심 지표용 미니 인라인 프로그레스 바 (높이 4px)."""
-    fw = max(2.0, w * max(0.0, min(1.0, pct)))
+    """테이블 핵심 지표용 둥근 캡슐 프로그레스 바."""
+    fw = max(4.0, w * max(0.0, min(1.0, pct)))
     return (
-        f'<rect x="{x}" y="{y}" width="{w}" height="4" rx="1" fill="#E5E7EB"/>'
-        f'<rect x="{x}" y="{y}" width="{fw:.1f}" height="4" rx="1" fill="{col}"/>'
+        f'<rect x="{x}" y="{y}" width="{w}" height="5" rx="2.5" fill="#E2E8F0"/>'
+        f'<rect x="{x}" y="{y}" width="{fw:.1f}" height="5" rx="2.5" fill="{col}"/>'
     )
 
 
@@ -265,30 +323,29 @@ def _wilson_ci(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 
 
 def _omni_robot_icon(x: float, y: float, col: str) -> str:
-    """선명한 3-DoF Kiwi-Drive 옴니휠 로봇 벡터 아이콘 (뭉개진 저해상도 썸네일 대체)."""
+    """선명한 3-DoF Kiwi-Drive 옴니휠 로봇 벡터 아이콘."""
     return (
         f'<g transform="translate({x},{y})">'
-        f'<circle cx="17" cy="21" r="13" fill="#F8FAFC" stroke="{col}" stroke-width="1.3"/>'
-        # 3개 옴니휠 (120도 간격)
-        f'<rect x="13" y="5" width="8" height="3.2" rx="1" fill="{col}"/>'
-        f'<rect x="3" y="25" width="8" height="3.2" rx="1" fill="{col}" transform="rotate(-60 7 26.6)"/>'
-        f'<rect x="23" y="25" width="8" height="3.2" rx="1" fill="{col}" transform="rotate(60 27 26.6)"/>'
-        # 진행 방향 화살표
+        f'<circle cx="17" cy="21" r="13.5" fill="#F8FAFC" stroke="{col}" stroke-width="1.4"/>'
+        f'<rect x="13" y="5" width="8" height="3.4" rx="1.7" fill="{col}"/>'
+        f'<rect x="3" y="25" width="8" height="3.4" rx="1.7" fill="{col}" transform="rotate(-60 7 26.6)"/>'
+        f'<rect x="23" y="25" width="8" height="3.4" rx="1.7" fill="{col}" transform="rotate(60 27 26.6)"/>'
         f'<line x1="17" y1="21" x2="17" y2="11" stroke="#111827" stroke-width="1.6" stroke-linecap="round"/>'
-        f'<polygon points="17,9 14.5,13 19.5,13" fill="#111827"/>'
-        f'<circle cx="17" cy="21" r="2.2" fill="#111827"/>'
+        f'<polygon points="17,8.8 14.4,13 19.6,13" fill="#111827"/>'
+        f'<circle cx="17" cy="21" r="2.3" fill="#111827"/>'
         f'</g>'
     )
 
 
 def _output_robot_box(y: float, bh: float, col: str, l1: str, l2: str, l3: str) -> str:
-    """Figure 1 (c) 우측 Output 모듈 박스 (선명한 3-DoF 옴니휠 벡터 아이콘)."""
+    """Figure 1 (c) 우측 둥근 Output 모듈 카드."""
+    tint = "#EFF6FF" if col == "#0072B2" else ("#ECFDF5" if col == "#009E73" else "#FFF7ED")
     return (
-        f'<rect x="926" y="{y}" width="138" height="{bh}" rx="2" fill="#FFFFFF" stroke="{col}" stroke-width="1.3"/>'
+        f'<rect x="926" y="{y}" width="138" height="{bh}" rx="11" fill="{tint}" fill-opacity="0.45" stroke="{col}" stroke-width="1.4"/>'
         f'{_omni_robot_icon(932, y + 9, col)}'
         f'<text x="971" y="{y+18}" font-family="{PUB_FONT}" font-size="9.0" font-weight="700" fill="{col}">{html.escape(l1)}</text>'
-        f'<text x="971" y="{y+33}" font-family="{PUB_MONO}" font-size="7.6" fill="#111827">{html.escape(l2)}</text>'
-        f'<text x="971" y="{y+49}" font-family="{PUB_FONT}" font-size="7.6" fill="#4B5563">{html.escape(l3)}</text>'
+        f'<text x="971" y="{y+33}" font-family="{PUB_MONO}" font-size="7.5" fill="#111827">{html.escape(l2)}</text>'
+        f'<text x="971" y="{y+49}" font-family="{PUB_FONT}" font-size="7.6" fill="#475569">{html.escape(l3)}</text>'
     )
 
 
@@ -300,8 +357,8 @@ def build_01_profile_roadmap() -> None:
     C1, C2, C3 = "#0072B2", "#009E73", "#D55E00"
     INK, MUT, RULE = "#111827", "#4B5563", "#D1D5DB"
 
-    # (a) 3개 동일 프레임 패널
-    pw, ph = 326, 148
+    # (a) 3개 동일 프레임 패널 (H=1 이산 vs H=8 연속 곡선 롤아웃)
+    pw, ph = 326, 146
     px1, px2, px3 = 36, 387, 738
     py = 68
 
@@ -311,6 +368,7 @@ def build_01_profile_roadmap() -> None:
         "EGVLA-1  (Modular · 8-Way Discrete MLP)",
         "OWLv2 cx=0.281", 0.0,
         "Action: FORWARD [1.15, 0.00] (0.0 deg, H=1)",
+        chunk_h=1,
     )
     f2 = _draw_pub_frame(
         px2, py, pw, ph, same_img_uri, "pubG2",
@@ -318,6 +376,7 @@ def build_01_profile_roadmap() -> None:
         "EGVLA-2  (Modular · Flow-Matching Chunking)",
         "F2 <loc> cx=0.280", -26.4,
         "Action: [0.64, -0.32] (-26.4 deg, H=8)",
+        chunk_h=8,
     )
     f3 = _draw_pub_frame(
         px3, py, pw, ph, same_img_uri, "pubG3",
@@ -325,9 +384,10 @@ def build_01_profile_roadmap() -> None:
         "EGVLA-3  (End-to-End · Soft-Loc + LoRA)",
         "Soft-Loc cx=0.294", -28.8,
         "Action: [0.59, -0.32] (-28.8 deg, H=8)",
+        chunk_h=8,
     )
 
-    # (b) LaTeX Booktabs 표준 VLA 벤치마크 비교표 (내부 약어 배제, 보수적 범위 명시)
+    # (b) 둥근 컨테이너 기반 표준 VLA 벤치마크 비교표
     rows = [
         ("VLA Paradigm", "Modular 2-Stage VLA", "Modular 2-Stage VLA", "End-to-End Differentiable VLA", None),
         ("VLM Backbone", "OWLv2 + Kosmos-2 (Frozen)", "Florence-2-base (Frozen)", "Florence-2-base (Decoder LoRA r=4)", None),
@@ -341,73 +401,76 @@ def build_01_profile_roadmap() -> None:
         ("VLM Latency / Ctrl Rate", "1.96s fp32 (1.02s fp16) / 10Hz ZOH", "397 ms Real (~2.5 Hz) / 283 ms GPU", "297 ms GPU (~3.4 Hz, Offline)", None),
     ]
 
-    tx0, tx1, tx2, tx3 = 36, 236, 516, 796
-    ty0 = 296
-    rh = 30
+    tx0, tx1, tx2, tx3 = 48, 242, 520, 798
+    ty0 = 304
+    rh = 29.5
+    bot_y = ty0 + 28 + len(rows) * rh - 8
     tbl_svg = [
-        f'<text x="36" y="268" font-family="{PUB_FONT}" font-size="12.5" font-weight="700" fill="{INK}">(b) Standardized VLA Architectural &amp; Empirical Comparison Across Generations</text>',
-        f'<line x1="36" y1="{ty0-17}" x2="1064" y2="{ty0-17}" stroke="{INK}" stroke-width="1.6"/>',
-        f'<text x="{tx0}" y="{ty0}" font-family="{PUB_FONT}" font-size="10.8" font-weight="700" fill="{INK}">VLA Metric / Criterion</text>',
-        f'<text x="{tx1}" y="{ty0}" font-family="{PUB_FONT}" font-size="10.8" font-weight="700" fill="{C1}">EGVLA-1 (JKSCI 2026)</text>',
-        f'<text x="{tx2}" y="{ty0}" font-family="{PUB_FONT}" font-size="10.8" font-weight="700" fill="{C2}">EGVLA-2 (Gen 2)</text>',
-        f'<text x="{tx3}" y="{ty0}" font-family="{PUB_FONT}" font-size="10.8" font-weight="700" fill="{C3}">EGVLA-3 (Gen 3)</text>',
-        f'<line x1="36" y1="{ty0+9}" x2="1064" y2="{ty0+9}" stroke="{INK}" stroke-width="0.9"/>',
+        _sec_hdr(36, 268, 1064, "b", "Standardized VLA Architectural &amp; Empirical Comparison Across Generations", C1, "#EFF6FF"),
+        f'<rect x="36" y="{ty0-20}" width="1028" height="{bot_y - (ty0-20):.1f}" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>',
+        f'<rect x="37" y="{ty0-19}" width="1026" height="29" rx="11" fill="#F8FAFC"/>',
+        f'<line x1="37" y1="{ty0+10}" x2="1063" y2="{ty0+10}" stroke="#CBD5E1" stroke-width="1.0"/>',
+        f'<text x="{tx0}" y="{ty0}" font-family="{PUB_FONT}" font-size="10.4" font-weight="700" fill="{INK}">VLA Metric / Criterion</text>',
+        _pill(tx1, ty0 - 13, 148, 18, "EGVLA-1 (JKSCI 2026)", C1, "#EFF6FF", C1, 8.6),
+        _pill(tx2, ty0 - 13, 124, 18, "EGVLA-2 (Gen 2)", C2, "#ECFDF5", C2, 8.6),
+        _pill(tx3, ty0 - 13, 124, 18, "EGVLA-3 (Gen 3)", C3, "#FFF7ED", C3, 8.6),
     ]
 
     for i, (crit, v1, v2, v3, bars) in enumerate(rows):
-        ry = ty0 + 30 + i * rh
+        ry = ty0 + 29 + i * rh
         if i % 2 == 1:
-            tbl_svg.append(f'<rect x="36" y="{ry-18}" width="1028" height="{rh}" fill="#F9FAFB"/>')
+            tbl_svg.append(f'<rect x="42" y="{ry-18:.1f}" width="1016" height="{rh-2:.1f}" rx="6" fill="#F8FAFC"/>')
         if i == 5:
-            tbl_svg.append(f'<line x1="36" y1="{ry-18}" x2="1064" y2="{ry-18}" stroke="#9CA3AF" stroke-width="0.7" stroke-dasharray="3 2"/>')
-        tbl_svg.append(f'<text x="{tx0}" y="{ry}" font-family="{PUB_FONT}" font-size="10.1" font-weight="700" fill="{INK}">{html.escape(crit)}</text>')
+            tbl_svg.append(f'<line x1="46" y1="{ry-19:.1f}" x2="1054" y2="{ry-19:.1f}" stroke="#CBD5E1" stroke-width="0.9" stroke-dasharray="4 3"/>')
+        tbl_svg.append(f'<text x="{tx0}" y="{ry:.1f}" font-family="{PUB_FONT}" font-size="9.9" font-weight="700" fill="{INK}">{html.escape(crit)}</text>')
         for j, (xv, val, col) in enumerate(((tx1, v1, C1), (tx2, v2, C2), (tx3, v3, C3))):
+            if i == 0:
+                pbg = "#EFF6FF" if j == 0 else ("#ECFDF5" if j == 1 else "#FFF7ED")
+                pw_p = 128 if j < 2 else 174
+                tbl_svg.append(_pill(xv, ry - 12.5, pw_p, 17, val, col, pbg, "", 8.2))
+                continue
             fill_c = MUT if val.startswith(("N/A", "Not Yet")) else INK
             fw = "700" if any(k in val for k in ("92.0%", "100%", "0.0%", "End-to-End")) else "400"
-            tbl_svg.append(f'<text x="{xv}" y="{ry - (2 if bars and bars[j] is not None else 0)}" font-family="{PUB_FONT}" font-size="9.8" font-weight="{fw}" fill="{fill_c}">{html.escape(val)}</text>')
+            tbl_svg.append(f'<text x="{xv}" y="{ry - (2.5 if bars and bars[j] is not None else 0):.1f}" font-family="{PUB_FONT}" font-size="9.6" font-weight="{fw}" fill="{fill_c}">{html.escape(val)}</text>')
             if bars and bars[j] is not None:
-                tbl_svg.append(_sparkbar(xv, ry + 3, 120, bars[j], col))
+                tbl_svg.append(_sparkbar(xv, ry + 2.5, 124, bars[j], col))
 
-    bot_y = ty0 + 30 + len(rows) * rh - 12
-    tbl_svg.append(f'<line x1="36" y1="{bot_y}" x2="1064" y2="{bot_y}" stroke="{INK}" stroke-width="1.6"/>')
-
-    # (c) 3단 고밀도 아키텍처 & 텐서 흐름 & 선명한 옴니휠 아이콘
-    cy_hdr = bot_y + 34
+    # (c) 3단 둥근 아키텍처 카드 & 곡선 그래디언트 흐름
+    cy_hdr = bot_y + 30
     bh = 60
-    r1y, r2y, r3y = cy_hdr + 26, cy_hdr + 110, cy_hdr + 194
+    r1y, r2y, r3y = cy_hdr + 26, cy_hdr + 108, cy_hdr + 190
 
-    def _arrow(x1: float, y: float, x2: float, col: str = "#374151", lbl: str = "") -> str:
-        s = f'<line x1="{x1}" y1="{y}" x2="{x2}" y2="{y}" stroke="{col}" stroke-width="1.3" marker-end="url(#pubArr)"/>'
+    def _arrow(x1: float, y: float, x2: float, col: str = "#475569", lbl: str = "") -> str:
+        s = f'<line x1="{x1}" y1="{y}" x2="{x2}" y2="{y}" stroke="{col}" stroke-width="1.4" stroke-linecap="round" marker-end="url(#pubArr)"/>'
         if lbl:
             s += f'<text x="{(x1+x2)/2:.1f}" y="{y - 5}" text-anchor="middle" font-family="{PUB_MONO}" font-size="7.4" fill="{MUT}">{html.escape(lbl)}</text>'
         return s
 
     def _input_thumb(y: float, cid: str, prompt_txt: str) -> str:
         return (
-            f'<rect x="104" y="{y}" width="122" height="{bh}" rx="2" fill="#FFFFFF" stroke="#6B7280" stroke-width="1.0"/>'
-            f'<clipPath id="{cid}"><rect x="109" y="{y+7}" width="44" height="46" rx="1"/></clipPath>'
-            f'<image href="{same_img_uri}" x="109" y="{y+7}" width="44" height="46" preserveAspectRatio="xMidYMid slice" clip-path="url(#{cid})"/>'
-            f'<rect x="109" y="{y+7}" width="44" height="46" fill="none" stroke="#9CA3AF" stroke-width="0.6"/>'
-            f'<text x="158" y="{y+18}" font-family="{PUB_FONT}" font-size="9.0" font-weight="700" fill="{INK}">RGB+Text</text>'
-            f'<text x="158" y="{y+33}" font-family="{PUB_FONT}" font-size="8.0" fill="{MUT}">{html.escape(prompt_txt)}</text>'
-            f'<text x="158" y="{y+49}" font-family="{PUB_MONO}" font-size="7.5" fill="#6B7280">1280x720</text>'
+            f'<rect x="104" y="{y}" width="122" height="{bh}" rx="11" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>'
+            f'<clipPath id="{cid}"><rect x="110" y="{y+7}" width="44" height="46" rx="6"/></clipPath>'
+            f'<image href="{same_img_uri}" x="110" y="{y+7}" width="44" height="46" preserveAspectRatio="xMidYMid slice" clip-path="url(#{cid})"/>'
+            f'<rect x="110" y="{y+7}" width="44" height="46" rx="6" fill="none" stroke="#CBD5E1" stroke-width="0.8"/>'
+            f'<text x="159" y="{y+18}" font-family="{PUB_FONT}" font-size="9.0" font-weight="700" fill="{INK}">RGB+Text</text>'
+            f'<text x="159" y="{y+33}" font-family="{PUB_FONT}" font-size="8.0" fill="{MUT}">{html.escape(prompt_txt)}</text>'
+            f'<text x="159" y="{y+49}" font-family="{PUB_MONO}" font-size="7.4" fill="#64748B">1280x720</text>'
         )
 
     arch_svg = [
-        f'<text x="36" y="{cy_hdr}" font-family="{PUB_FONT}" font-size="12.5" font-weight="700" fill="{INK}">(c) Architecture, Tensor Flow &amp; Gradient Path Comparison</text>',
+        _sec_hdr(36, cy_hdr, 1064, "c", "Architecture, Tensor Flow &amp; Gradient Path Comparison", C2, "#ECFDF5"),
         _lock_icon(646, cy_hdr - 10),
-        f'<text x="659" y="{cy_hdr - 1}" font-family="{PUB_FONT}" font-size="9.5" fill="{MUT}">Frozen</text>',
+        f'<text x="659" y="{cy_hdr - 1}" font-family="{PUB_FONT}" font-size="9.2" fill="{MUT}">Frozen</text>',
         _train_icon(708, cy_hdr - 10, INK),
-        f'<text x="721" y="{cy_hdr - 1}" font-family="{PUB_FONT}" font-size="9.5" fill="{MUT}">Trainable</text>',
+        f'<text x="721" y="{cy_hdr - 1}" font-family="{PUB_FONT}" font-size="9.2" fill="{MUT}">Trainable</text>',
         _sg_badge(790, cy_hdr - 4),
-        f'<text x="807" y="{cy_hdr - 1}" font-family="{PUB_FONT}" font-size="9.5" fill="{MUT}">Stop-Gradient</text>',
-        f'<line x1="892" y1="{cy_hdr - 4}" x2="922" y2="{cy_hdr - 4}" stroke="{C3}" stroke-width="1.5" stroke-dasharray="4 2" marker-end="url(#gradArr)"/>',
-        f'<text x="928" y="{cy_hdr - 1}" font-family="{PUB_FONT}" font-size="9.5" font-weight="700" fill="{C3}">Action Backprop</text>',
-        f'<line x1="36" y1="{cy_hdr + 9}" x2="1064" y2="{cy_hdr + 9}" stroke="{RULE}" stroke-width="0.8"/>',
+        f'<text x="808" y="{cy_hdr - 1}" font-family="{PUB_FONT}" font-size="9.2" fill="{MUT}">Stop-Gradient</text>',
+        f'<line x1="892" y1="{cy_hdr - 4}" x2="922" y2="{cy_hdr - 4}" stroke="{C3}" stroke-width="1.6" stroke-dasharray="4 2" stroke-linecap="round" marker-end="url(#gradArr)"/>',
+        f'<text x="928" y="{cy_hdr - 1}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{C3}">Action Backprop</text>',
 
         # Row 1: EGVLA-1
-        f'<text x="36" y="{r1y + 24}" font-family="{PUB_FONT}" font-size="10.8" font-weight="700" fill="{C1}">EGVLA-1</text>',
-        f'<text x="36" y="{r1y + 39}" font-family="{PUB_FONT}" font-size="8.5" fill="{MUT}">Modular</text>',
+        _pill(36, r1y + 12, 60, 20, "EGVLA-1", C1, "#EFF6FF", C1, 8.6),
+        f'<text x="66" y="{r1y + 45}" text-anchor="middle" font-family="{PUB_FONT}" font-size="8.0" fill="{MUT}">Modular</text>',
         _input_thumb(r1y, "inG1", "fixed noun"),
         _arrow(226, r1y + 30, 248),
         _arch_box(250, r1y, 206, bh, "OWLv2 + Kosmos-2", "box=[0.28,0.65,0.03]", "Frozen (458M · 1.96s fp32)", True, C1, "dual_enc"),
@@ -420,8 +483,8 @@ def build_01_profile_roadmap() -> None:
         _output_robot_box(r1y, bh, C1, "FORWARD", "[1.15, 0.0, 0.0]", "10Hz ZOH ctrl"),
 
         # Row 2: EGVLA-2
-        f'<text x="36" y="{r2y + 24}" font-family="{PUB_FONT}" font-size="10.8" font-weight="700" fill="{C2}">EGVLA-2</text>',
-        f'<text x="36" y="{r2y + 39}" font-family="{PUB_FONT}" font-size="8.5" fill="{MUT}">Modular</text>',
+        _pill(36, r2y + 12, 60, 20, "EGVLA-2", C2, "#ECFDF5", C2, 8.6),
+        f'<text x="66" y="{r2y + 45}" text-anchor="middle" font-family="{PUB_FONT}" font-size="8.0" fill="{MUT}">Modular</text>',
         _input_thumb(r2y, "inG2", "open-vocab"),
         _arrow(226, r2y + 30, 248),
         _arch_box(250, r2y, 206, bh, "Florence-2 (0.23B)", "\"<loc_217><loc_540>..\"", "Frozen VLM (283ms fp16)", True, C2, "florence"),
@@ -434,8 +497,8 @@ def build_01_profile_roadmap() -> None:
         _output_robot_box(r2y, bh, C2, "[0.64, -0.32]", "-26.4 deg + Ramp", "397ms · 0% Coll."),
 
         # Row 3: EGVLA-3
-        f'<text x="36" y="{r3y + 24}" font-family="{PUB_FONT}" font-size="10.8" font-weight="700" fill="{C3}">EGVLA-3</text>',
-        f'<text x="36" y="{r3y + 39}" font-family="{PUB_FONT}" font-size="8.5" fill="{MUT}">End-to-End</text>',
+        _pill(36, r3y + 12, 60, 20, "EGVLA-3", C3, "#FFF7ED", C3, 8.6),
+        f'<text x="66" y="{r3y + 45}" text-anchor="middle" font-family="{PUB_FONT}" font-size="8.0" fill="{MUT}">End-to-End</text>',
         _input_thumb(r3y, "inG3", "open-vocab"),
         _arrow(226, r3y + 30, 248),
         _arch_box(250, r3y, 206, bh, "Florence-2 (Dec. LoRA)", "z: float[4x1000] logit", "LoRA r=4 (0.30M) + KV", False, C3, "florence_lora"),
@@ -446,30 +509,28 @@ def build_01_profile_roadmap() -> None:
         _arrow(902, r3y + 30, 924, C3),
         _output_robot_box(r3y, bh, C3, "[0.59, -0.32]", "-28.8 deg E2E", "297ms Offline"),
 
-        # Gradient Backprop Arc
-        f'<path d="M 811,{r3y + bh} L 811,{r3y + bh + 20} L 353,{r3y + bh + 20} L 353,{r3y + bh + 3}" fill="none" stroke="{C3}" stroke-width="1.5" stroke-dasharray="4 2.5" marker-end="url(#gradArr)"/>',
-        f'<rect x="502" y="{r3y + bh + 12}" width="206" height="15" fill="#FFFFFF"/>',
-        f'<text x="605" y="{r3y + bh + 23}" text-anchor="middle" font-family="{PUB_FONT}" font-size="9.0" font-weight="700" fill="{C3}">End-to-End Gradient Flow (L_action)</text>',
+        # Smooth Rounded-Corner Gradient Backprop Curve + Pill Label
+        f'<path d="M 811,{r3y + bh} Q 811,{r3y + bh + 22} 789,{r3y + bh + 22} L 375,{r3y + bh + 22} Q 353,{r3y + bh + 22} 353,{r3y + bh + 3}" fill="none" stroke="{C3}" stroke-width="1.6" stroke-dasharray="5 3" stroke-linecap="round" marker-end="url(#gradArr)"/>',
+        _pill(488, r3y + bh + 13, 224, 18, "End-to-End Gradient Flow (L_action)", C3, "#FFF7ED", "#FDBA74", 8.4),
     ]
 
     svg_str = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
   <defs>
     <marker id="pubArr" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-      <path d="M0,0.8 L5.2,3 L0,5.2 Z" fill="#374151"/>
+      <path d="M0,0.8 L5.2,3 L0,5.2 Z" fill="#475569"/>
     </marker>
     <marker id="gradArr" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
       <path d="M0,0.8 L5.2,3 L0,5.2 Z" fill="{C3}"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="{W}" height="{H}" fill="#FFFFFF"/>
-  <text x="36" y="34" font-family="{PUB_FONT}" font-size="12.5" font-weight="700" fill="{INK}">(a) Same-Frame Policy Inference (Single-Frame Snapshot)  —  Prompt: &quot;go to the gray basket&quot; (cx = 0.28)</text>
-  <line x1="36" y1="43" x2="1064" y2="43" stroke="{RULE}" stroke-width="0.8"/>
+  {_sec_hdr(36, 34, 1064, "a", "Same-Frame Policy Rollout (Single-Frame Snapshot)  —  Prompt: &quot;go to the gray basket&quot; (cx = 0.28)", C1, "#EFF6FF")}
   {f1}
   {f2}
   {f3}
   {"".join(tbl_svg)}
   {"".join(arch_svg)}
-  <text x="36" y="{H - 12}" font-family="{PUB_FONT}" font-size="9.0" fill="{MUT}">Figure 1. Evolution from Modular VLA (EGVLA-1/2) to End-to-End VLA (EGVLA-3). (a) Single-frame snapshot illustrating discrete 8-way quantization vs. continuous 2D steering; (b) unified evaluation; (c) tensor &amp; gradient flow.</text>
+  <text x="36" y="{H - 12}" font-family="{PUB_FONT}" font-size="9.0" fill="{MUT}">Figure 1. Evolution from Modular VLA (EGVLA-1/2) to End-to-End VLA (EGVLA-3). (a) Single-frame policy rollout (discrete H=1 vs. curved H=8 chunking); (b) standardized VLA metrics; (c) tensor &amp; gradient flow.</text>
 </svg>'''
     _save_svg_and_png("01_profile_roadmap", svg_str)
 
@@ -484,28 +545,27 @@ def build_02_edgeground_vla_v1_v2() -> None:
     INK, MUT, RULE = "#111827", "#4B5563", "#D1D5DB"
 
     # ── Panel (a): EGVLA-1 On-Board Closed-Loop SR + 95% Wilson CI Error Bars ──
-    ay_top, ay_bot = 104, 272
+    ay_top, ay_bot = 108, 272
     ah = ay_bot - ay_top
     bars_a = [
         ("In-Dist.\n(0 cm Shift)", 95, 100, C1, 1.0),
         ("OOD Left\n(-50 cm)", 91, 100, C1, 0.78),
         ("OOD Right\n(+50 cm)", 90, 100, C1, 0.78),
-        ("Overall SR\n(N = 300)", 276, 300, "#111827", 0.92),
+        ("Overall SR\n(N = 300)", 276, 300, "#1E293B", 0.92),
     ]
     a_svg = [
-        f'<text x="36" y="34" font-family="{PUB_FONT}" font-size="12.0" font-weight="700" fill="{INK}">(a) EGVLA-1: On-Board Closed-Loop SR (Jetson Orin NX, 95% Wilson CI)</text>',
-        f'<line x1="36" y1="43" x2="526" y2="43" stroke="{RULE}" stroke-width="0.8"/>',
-        f'<rect x="242" y="50" width="284" height="36" rx="2" fill="#F8FAFC" stroke="{C1}" stroke-width="1.0"/>',
-        f'<text x="250" y="65" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{C1}">Trainable: 1.13M / 459.3M (0.25%) · JKSCI 2026</text>',
-        f'<text x="250" y="79" font-family="{PUB_FONT}" font-size="7.9" fill="{MUT}">VLM 1.96s fp32 (1.02s fp16) · ~1.3Hz update @ 10Hz ctrl</text>',
+        _sec_hdr(36, 34, 526, "a", "EGVLA-1: On-Board Closed-Loop SR (Jetson Orin NX, 95% CI)", C1, "#EFF6FF"),
+        f'<rect x="234" y="50" width="292" height="38" rx="10" fill="#EFF6FF" fill-opacity="0.55" stroke="{C1}" stroke-width="1.0"/>',
+        f'<text x="246" y="65" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{C1}">Trainable: 1.13M / 459.3M (0.25%) · JKSCI 2026</text>',
+        f'<text x="246" y="79" font-family="{PUB_FONT}" font-size="7.9" fill="{MUT}">VLM 1.96s fp32 (1.02s fp16) · ~1.3Hz update @ 10Hz ctrl</text>',
     ]
     for pct in (0, 50, 80, 100):
         yy = ay_bot - ah * (pct / 100.0)
         dash = ' stroke-dasharray="3 2"' if pct > 0 else ""
-        scol = "#111827" if pct == 0 else "#E5E7EB"
-        a_svg.append(f'<line x1="72" y1="{yy:.1f}" x2="514" y2="{yy:.1f}" stroke="{scol}" stroke-width="0.9"{dash}/>')
+        scol = "#334155" if pct == 0 else "#E2E8F0"
+        a_svg.append(f'<line x1="72" y1="{yy:.1f}" x2="514" y2="{yy:.1f}" stroke="{scol}" stroke-width="1.0"{dash}/>')
         a_svg.append(f'<text x="64" y="{yy+3:.1f}" text-anchor="end" font-family="{PUB_MONO}" font-size="8.5" fill="{MUT}">{pct}%</text>')
-    a_svg.append(f'<line x1="72" y1="{ay_top}" x2="72" y2="{ay_bot}" stroke="{INK}" stroke-width="1.0"/>')
+    a_svg.append(f'<line x1="72" y1="{ay_top}" x2="72" y2="{ay_bot}" stroke="#334155" stroke-width="1.0"/>')
 
     for i, (lbl, k, n, col, op) in enumerate(bars_a):
         val = 100.0 * k / n
@@ -517,119 +577,120 @@ def build_02_edgeground_vla_v1_v2() -> None:
         ylo = ay_bot - ah * (lo / 100.0)
         yhi = ay_bot - ah * (hi / 100.0)
         cx_b = bx + bw / 2
-        a_svg.append(f'<rect x="{bx}" y="{by:.1f}" width="{bw}" height="{bh:.1f}" fill="{col}" fill-opacity="{op}"/>')
-        # 95% Wilson CI error bar
-        a_svg.append(f'<line x1="{cx_b}" y1="{yhi:.1f}" x2="{cx_b}" y2="{ylo:.1f}" stroke="#111827" stroke-width="1.4"/>')
-        a_svg.append(f'<line x1="{cx_b-6}" y1="{yhi:.1f}" x2="{cx_b+6}" y2="{yhi:.1f}" stroke="#111827" stroke-width="1.4"/>')
-        a_svg.append(f'<line x1="{cx_b-6}" y1="{ylo:.1f}" x2="{cx_b+6}" y2="{ylo:.1f}" stroke="#111827" stroke-width="1.4"/>')
+        # 상단 모서리만 둥근 바 (rx=7 상단 + 하단 직각 마스킹)
+        a_svg.append(f'<clipPath id="barClip{i}"><rect x="{bx}" y="{by:.1f}" width="{bw}" height="{bh + 8:.1f}" rx="7"/></clipPath>')
+        a_svg.append(f'<rect x="{bx}" y="{by:.1f}" width="{bw}" height="{bh:.1f}" fill="{col}" fill-opacity="{op}" clip-path="url(#barClip{i})"/>')
+        a_svg.append(f'<line x1="{cx_b}" y1="{yhi:.1f}" x2="{cx_b}" y2="{ylo:.1f}" stroke="#0F172A" stroke-width="1.5"/>')
+        a_svg.append(f'<line x1="{cx_b-6}" y1="{yhi:.1f}" x2="{cx_b+6}" y2="{yhi:.1f}" stroke="#0F172A" stroke-width="1.5" stroke-linecap="round"/>')
+        a_svg.append(f'<line x1="{cx_b-6}" y1="{ylo:.1f}" x2="{cx_b+6}" y2="{ylo:.1f}" stroke="#0F172A" stroke-width="1.5" stroke-linecap="round"/>')
         a_svg.append(f'<text x="{cx_b}" y="{yhi-5:.1f}" text-anchor="middle" font-family="{PUB_MONO}" font-size="9.4" font-weight="700" fill="{INK}">{val:.1f}%</text>')
-        a_svg.append(f'<text x="{cx_b}" y="{ylo+13:.1f}" text-anchor="middle" font-family="{PUB_MONO}" font-size="7.8" fill="#FFFFFF">{k}/{n}</text>')
+        a_svg.append(f'<text x="{cx_b}" y="{ylo+14:.1f}" text-anchor="middle" font-family="{PUB_MONO}" font-size="7.8" fill="#FFFFFF">{k}/{n}</text>')
         l1, l2 = lbl.split("\n")
-        a_svg.append(f'<text x="{cx_b}" y="{ay_bot+15}" text-anchor="middle" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">{l1}</text>')
-        a_svg.append(f'<text x="{cx_b}" y="{ay_bot+28}" text-anchor="middle" font-family="{PUB_FONT}" font-size="8.1" fill="{MUT}">{l2}</text>')
+        a_svg.append(f'<text x="{cx_b}" y="{ay_bot+16}" text-anchor="middle" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">{l1}</text>')
+        a_svg.append(f'<text x="{cx_b}" y="{ay_bot+29}" text-anchor="middle" font-family="{PUB_FONT}" font-size="8.1" fill="{MUT}">{l2}</text>')
 
     # ── Panel (b): EGVLA-2 Closed-Loop Multi-Object SR & Collision Rate ──
     b_svg = [
-        f'<text x="564" y="34" font-family="{PUB_FONT}" font-size="12.0" font-weight="700" fill="{INK}">(b) EGVLA-2: Zero-Shot Multi-Object SR &amp; Collision Rate (Robot + GPU)</text>',
-        f'<line x1="564" y1="43" x2="1064" y2="43" stroke="{RULE}" stroke-width="0.8"/>',
-        # 사진 1: 바구니
-        f'<text x="564" y="61" font-family="{PUB_FONT}" font-size="9.5" font-weight="700" fill="{C2}">Seen Object: Basket (SR 30/30 · 0% Collision)</text>',
-        f'<clipPath id="fig2Bsk"><rect x="564" y="68" width="240" height="132"/></clipPath>',
+        _sec_hdr(564, 34, 1064, "b", "EGVLA-2: Zero-Shot Multi-Object SR &amp; Collision Rate", C2, "#ECFDF5"),
+        f'<text x="566" y="61" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{C2}">Seen Object: Basket (SR 30/30 · 0% Collision)</text>',
+        f'<clipPath id="fig2Bsk"><rect x="564" y="68" width="240" height="132" rx="10"/></clipPath>',
         f'<image href="{bsk_uri}" x="564" y="68" width="240" height="132" preserveAspectRatio="xMidYMid slice" clip-path="url(#fig2Bsk)"/>',
-        f'<rect x="564" y="68" width="240" height="132" fill="none" stroke="{INK}" stroke-width="0.9"/>',
-        f'<rect x="568" y="180" width="154" height="16" fill="rgba(255,255,255,0.90)"/>',
-        f'<text x="572" y="191" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{C2}">stop_area=0.295 · 397 ms</text>',
+        f'<rect x="564" y="68" width="240" height="132" rx="10" fill="none" stroke="#CBD5E1" stroke-width="1.3"/>',
+        f'<rect x="572" y="177" width="156" height="18" rx="9" fill="rgba(255,255,255,0.92)" stroke="{C2}" stroke-width="0.8"/>',
+        f'<text x="650" y="189" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.0" font-weight="700" fill="{C2}">stop_area=0.295 · 397 ms</text>',
         # 사진 2: 미학습 의자
-        f'<text x="824" y="61" font-family="{PUB_FONT}" font-size="9.5" font-weight="700" fill="{C2}">Zero-Shot Unseen: Chair (SR 15/15 · 0% Collision)</text>',
-        f'<clipPath id="fig2Chr"><rect x="824" y="68" width="240" height="132"/></clipPath>',
+        f'<text x="826" y="61" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{C2}">Zero-Shot Unseen: Chair (SR 15/15 · 0% Collision)</text>',
+        f'<clipPath id="fig2Chr"><rect x="824" y="68" width="240" height="132" rx="10"/></clipPath>',
         f'<image href="{chr_uri}" x="824" y="68" width="240" height="132" preserveAspectRatio="xMidYMid slice" clip-path="url(#fig2Chr)"/>',
-        f'<rect x="824" y="68" width="240" height="132" fill="none" stroke="{INK}" stroke-width="0.9"/>',
-        f'<rect x="828" y="180" width="154" height="16" fill="rgba(255,255,255,0.90)"/>',
-        f'<text x="832" y="191" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{C2}">stop_area=0.287 · 411 ms</text>',
-        # 하단 충돌률 대조 미니 바
-        f'<text x="564" y="224" font-family="{PUB_FONT}" font-size="9.6" font-weight="700" fill="{INK}">Closed-Loop Collision Rate (N = 45 trials each, Wheeled Robot + GPU Server)</text>',
-        f'<text x="564" y="247" font-family="{PUB_FONT}" font-size="9.0" fill="{MUT}">No Velocity Ramp (11/16)</text>',
-        f'<rect x="720" y="236" width="210" height="14" fill="#F3F4F6"/>',
-        f'<rect x="720" y="236" width="210" height="14" fill="{C3}"/>',
-        f'<text x="938" y="247" font-family="{PUB_MONO}" font-size="9.0" font-weight="700" fill="{C3}">13.3% (6/45)</text>',
-        f'<text x="564" y="274" font-family="{PUB_FONT}" font-size="9.0" font-weight="700" fill="{INK}">Linear Decel Ramp (11/25)</text>',
-        f'<rect x="720" y="263" width="210" height="14" fill="#F3F4F6"/>',
-        f'<rect x="720" y="263" width="4" height="14" fill="{C2}"/>',
-        f'<text x="938" y="274" font-family="{PUB_MONO}" font-size="9.0" font-weight="700" fill="{C2}">0.0%  (0/45)</text>',
-        f'<text x="564" y="298" font-family="{PUB_FONT}" font-size="8.3" fill="{MUT}">* Closer-approach pilot (11/30, stop_area=0.28): 30/30 goal reached (15 basket, 15 chair; 0 contact).</text>',
+        f'<rect x="824" y="68" width="240" height="132" rx="10" fill="none" stroke="#CBD5E1" stroke-width="1.3"/>',
+        f'<rect x="832" y="177" width="156" height="18" rx="9" fill="rgba(255,255,255,0.92)" stroke="{C2}" stroke-width="0.8"/>',
+        f'<text x="910" y="189" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.0" font-weight="700" fill="{C2}">stop_area=0.287 · 411 ms</text>',
+        # 하단 둥근 충돌률 카드
+        f'<rect x="564" y="210" width="500" height="74" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.0"/>',
+        f'<text x="576" y="227" font-family="{PUB_FONT}" font-size="9.3" font-weight="700" fill="{INK}">Closed-Loop Collision Rate (N = 45 trials each, Wheeled Robot + GPU Server)</text>',
+        f'<text x="576" y="249" font-family="{PUB_FONT}" font-size="8.8" fill="{MUT}">No Velocity Ramp (11/16)</text>',
+        f'<rect x="724" y="239" width="204" height="13" rx="6.5" fill="#E2E8F0"/>',
+        f'<rect x="724" y="239" width="204" height="13" rx="6.5" fill="{C3}"/>',
+        _pill(936, 237, 116, 17, "13.3% (6/45)", C3, "#FFF7ED", "#FDBA74", 8.0, True),
+        f'<text x="576" y="272" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">Linear Decel Ramp (11/25)</text>',
+        f'<rect x="724" y="262" width="204" height="13" rx="6.5" fill="#E2E8F0"/>',
+        f'<rect x="724" y="262" width="10" height="13" rx="5" fill="{C2}"/>',
+        _pill(936, 260, 116, 17, "0.0%  (0/45)", C2, "#ECFDF5", "#6EE7B7", 8.0, True),
+        f'<text x="566" y="300" font-family="{PUB_FONT}" font-size="8.2" fill="{MUT}">* Closer-approach pilot (11/30, stop_area=0.28): 30/30 goal reached (15 basket, 15 chair; 0 contact).</text>',
     ]
 
-    # ── Panel (c): VLM Decoding Latency Breakdown (Hardware Separated) ──
+    # ── Panel (c): VLM Decoding Latency Breakdown (2개의 둥근 그룹 카드) ──
     c_svg = [
-        f'<text x="36" y="352" font-family="{PUB_FONT}" font-size="12.0" font-weight="700" fill="{INK}">(c) VLM Policy Latency Breakdown (Compute Explicitly Separated)</text>',
-        f'<line x1="36" y1="361" x2="526" y2="361" stroke="{RULE}" stroke-width="0.8"/>',
-    ]
-    lat_items = [
-        ("Isolated GPU Benchmark (GB10, 330 real frames)", None, None, None, None),
-        ("Beam Search (beam=3, fp32)", 590.7, 960.0, "#9CA3AF", "590.7 ms"),
-        ("Greedy Decode (beam=1, fp16)", 283.0, 960.0, C1, "283.0 ms  (2.09x)"),
-        ("Closed-Loop Robot Serving (Wi-Fi + GPU Server, N = 45)", None, None, None, None),
-        ("Beam Search (beam=3, fp32)", 945.0, 960.0, "#9CA3AF", "~945 ms (~1.1 Hz)"),
-        ("Greedy Decode (beam=1, fp16)", 397.1, 960.0, C2, "397.1 ms (~2.5 Hz)"),
-    ]
-    ly = 386
-    for lbl, val, vmax, col, vtxt in lat_items:
-        if val is None:
-            c_svg.append(f'<text x="36" y="{ly}" font-family="{PUB_FONT}" font-size="9.5" font-weight="700" fill="{INK}">{html.escape(lbl)}</text>')
-            ly += 24
-        else:
-            bw = 224.0 * (val / vmax)
-            c_svg.append(f'<text x="44" y="{ly}" font-family="{PUB_FONT}" font-size="8.9" fill="{MUT}">{html.escape(lbl)}</text>')
-            c_svg.append(f'<rect x="204" y="{ly-10}" width="224" height="13" fill="#F3F4F6"/>')
-            c_svg.append(f'<rect x="204" y="{ly-10}" width="{bw:.1f}" height="13" fill="{col}"/>')
-            c_svg.append(f'<text x="434" y="{ly}" font-family="{PUB_MONO}" font-size="8.8" font-weight="700" fill="{col if col != "#9CA3AF" else MUT}">{vtxt}</text>')
-            ly += 28
-    c_svg.append(f'<text x="36" y="618" font-family="{PUB_FONT}" font-size="8.5" fill="{MUT}">* Greedy fp16 decoding retains 99.7% BBox agreement vs. beam=3 (cx MAE 0.0016; 285.3 ms E2E on GB10).</text>')
+        _sec_hdr(36, 352, 526, "c", "VLM Policy Latency Breakdown (Compute Separated)", C1, "#EFF6FF"),
+        # Group 1 Card
+        f'<rect x="36" y="374" width="490" height="102" rx="11" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>',
+        f'<text x="50" y="394" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{INK}">Isolated GPU Benchmark (GB10, 330 real frames)</text>',
+        f'<text x="50" y="420" font-family="{PUB_FONT}" font-size="8.8" fill="{MUT}">Beam Search (beam=3, fp32)</text>',
+        f'<rect x="206" y="410" width="200" height="13" rx="6.5" fill="#E2E8F0"/>',
+        f'<rect x="206" y="410" width="{200.0*(590.7/960.0):.1f}" height="13" rx="6.5" fill="#94A3B8"/>',
+        f'<text x="416" y="420" font-family="{PUB_MONO}" font-size="8.5" font-weight="700" fill="{MUT}">590.7 ms</text>',
+        f'<text x="50" y="452" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">Greedy Decode (beam=1, fp16)</text>',
+        f'<rect x="206" y="442" width="200" height="13" rx="6.5" fill="#E2E8F0"/>',
+        f'<rect x="206" y="442" width="{200.0*(283.0/960.0):.1f}" height="13" rx="6.5" fill="{C1}"/>',
+        _pill(414, 439.5, 102, 18, "283 ms (2.09x)", C1, "#EFF6FF", C1, 7.8, True),
 
-    # ── Panel (d): Proximity Velocity Ramp + Offline Safety Audits ──
-    gx0, gy0, gw, gh = 610, 386, 444, 108
+        # Group 2 Card
+        f'<rect x="36" y="488" width="490" height="102" rx="11" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>',
+        f'<text x="50" y="508" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{INK}">Closed-Loop Robot Serving (Wi-Fi + GPU Server, N = 45)</text>',
+        f'<text x="50" y="534" font-family="{PUB_FONT}" font-size="8.8" fill="{MUT}">Beam Search (beam=3, fp32)</text>',
+        f'<rect x="206" y="524" width="200" height="13" rx="6.5" fill="#E2E8F0"/>',
+        f'<rect x="206" y="524" width="{200.0*(945.0/960.0):.1f}" height="13" rx="6.5" fill="#94A3B8"/>',
+        f'<text x="416" y="534" font-family="{PUB_MONO}" font-size="8.5" font-weight="700" fill="{MUT}">~945 ms (1.1Hz)</text>',
+        f'<text x="50" y="566" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">Greedy Decode (beam=1, fp16)</text>',
+        f'<rect x="206" y="556" width="200" height="13" rx="6.5" fill="#E2E8F0"/>',
+        f'<rect x="206" y="556" width="{200.0*(397.1/960.0):.1f}" height="13" rx="6.5" fill="{C2}"/>',
+        _pill(414, 553.5, 102, 18, "397 ms (2.5Hz)", C2, "#ECFDF5", C2, 7.8, True),
+
+        f'<text x="36" y="614" font-family="{PUB_FONT}" font-size="8.4" fill="{MUT}">* Greedy fp16 decoding retains 99.7% BBox agreement vs. beam=3 (cx MAE 0.0016; 285.3 ms E2E on GB10).</text>',
+    ]
+
+    # ── Panel (d): Proximity Velocity Ramp + Rounded Safety Audit Card ──
+    gx0, gy0, gw, gh = 610, 384, 442, 104
     def _gx(a: float) -> float:
         return gx0 + gw * (a / 0.30)
     def _gy(v: float) -> float:
         return gy0 + gh * (1.0 - v)
 
     d_svg = [
-        f'<text x="564" y="352" font-family="{PUB_FONT}" font-size="12.0" font-weight="700" fill="{INK}">(d) Proximity Velocity Ramp &amp; Auxiliary Safety Audits (Offline Replay)</text>',
-        f'<line x1="564" y1="361" x2="1064" y2="361" stroke="{RULE}" stroke-width="0.8"/>',
-        f'<rect x="{gx0}" y="{gy0}" width="{gw}" height="{gh}" fill="#FAFAFA" stroke="#E5E7EB" stroke-width="0.8"/>',
-        f'<rect x="{_gx(0.14):.1f}" y="{gy0}" width="{_gx(0.25)-_gx(0.14):.1f}" height="{gh}" fill="#ECFDF5" opacity="0.8"/>',
-        f'<line x1="{gx0}" y1="{gy0+gh}" x2="{gx0+gw}" y2="{gy0+gh}" stroke="{INK}" stroke-width="1.0"/>',
-        f'<line x1="{gx0}" y1="{gy0}" x2="{gx0}" y2="{gy0+gh}" stroke="{INK}" stroke-width="1.0"/>',
+        _sec_hdr(564, 352, 1064, "d", "Proximity Velocity Ramp &amp; Auxiliary Safety Audits", C2, "#ECFDF5"),
+        f'<rect x="{gx0}" y="{gy0}" width="{gw}" height="{gh}" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.0"/>',
+        f'<rect x="{_gx(0.14):.1f}" y="{gy0+1}" width="{_gx(0.25)-_gx(0.14):.1f}" height="{gh-2}" rx="4" fill="#ECFDF5" opacity="0.85"/>',
+        f'<line x1="{gx0+4}" y1="{gy0+gh}" x2="{gx0+gw-4}" y2="{gy0+gh}" stroke="#334155" stroke-width="1.0"/>',
         f'<polyline points="{_gx(0.0):.1f},{_gy(1.0):.1f} {_gx(0.25):.1f},{_gy(1.0):.1f} {_gx(0.25):.1f},{_gy(0.0):.1f}" fill="none" stroke="{C3}" stroke-width="1.6" stroke-dasharray="4 3"/>',
-        f'<polyline points="{_gx(0.0):.1f},{_gy(1.0):.1f} {_gx(0.14):.1f},{_gy(1.0):.1f} {_gx(0.238):.1f},{_gy(0.12):.1f} {_gx(0.238):.1f},{_gy(0.0):.1f}" fill="none" stroke="{C2}" stroke-width="2.4"/>',
-        f'<circle cx="{_gx(0.238):.1f}" cy="{_gy(0.12):.1f}" r="3.8" fill="{C2}"/>',
-        f'<text x="{_gx(0.238)-10:.1f}" y="{_gy(0.12)+3:.1f}" text-anchor="end" font-family="{PUB_MONO}" font-size="7.8" font-weight="700" fill="{C2}">Policy Stop (a=0.238)</text>',
-        f'<text x="{_gx(0.02):.1f}" y="{gy0+14}" font-family="{PUB_FONT}" font-size="8.0" fill="{C3}">--- Hard Stop Only (13.3% collision, 6/45)</text>',
-        f'<text x="{_gx(0.02):.1f}" y="{gy0+26}" font-family="{PUB_FONT}" font-size="8.0" font-weight="700" fill="{C2}">— Linear Ramp (0.14-&gt;0.25, 0.0% collision)</text>',
+        f'<path d="M {_gx(0.0):.1f},{_gy(1.0):.1f} L {_gx(0.132):.1f},{_gy(1.0):.1f} Q {_gx(0.142):.1f},{_gy(1.0):.1f} {_gx(0.15):.1f},{_gy(0.92):.1f} L {_gx(0.238):.1f},{_gy(0.12):.1f} L {_gx(0.238):.1f},{_gy(0.0):.1f}" fill="none" stroke="{C2}" stroke-width="2.6" stroke-linecap="round"/>',
+        f'<circle cx="{_gx(0.238):.1f}" cy="{_gy(0.12):.1f}" r="4.5" fill="{C2}" stroke="#FFFFFF" stroke-width="1.3"/>',
+        _pill(_gx(0.238) - 122, _gy(0.12) - 8, 114, 16, "Policy Stop (a=0.238)", C2, "#FFFFFF", C2, 7.4, True),
+        f'<text x="{_gx(0.015):.1f}" y="{gy0+15}" font-family="{PUB_FONT}" font-size="8.0" fill="{C3}">--- Hard Stop Only (13.3% collision, 6/45)</text>',
+        f'<text x="{_gx(0.015):.1f}" y="{gy0+28}" font-family="{PUB_FONT}" font-size="8.0" font-weight="700" fill="{C2}">— Linear Ramp (0.14-&gt;0.25, 0.0% collision)</text>',
         f'<text x="{_gx(0.0):.1f}" y="{gy0+gh+13}" text-anchor="middle" font-family="{PUB_MONO}" font-size="7.8" fill="{MUT}">0.00</text>',
         f'<text x="{_gx(0.14):.1f}" y="{gy0+gh+13}" text-anchor="middle" font-family="{PUB_MONO}" font-size="7.8" fill="{C2}">0.14 (Ramp)</text>',
         f'<text x="{_gx(0.25):.1f}" y="{gy0+gh+13}" text-anchor="middle" font-family="{PUB_MONO}" font-size="7.8" fill="{INK}">0.25 (Cut-off)</text>',
         f'<text x="{_gx(0.30):.1f}" y="{gy0+gh+13}" text-anchor="middle" font-family="{PUB_MONO}" font-size="7.8" fill="{MUT}">0.30</text>',
-        f'<text x="{gx0-6}" y="{gy0+6}" text-anchor="end" font-family="{PUB_MONO}" font-size="7.8" fill="{MUT}">1.0x</text>',
+        f'<text x="{gx0-6}" y="{gy0+8}" text-anchor="end" font-family="{PUB_MONO}" font-size="7.8" fill="{MUT}">1.0x</text>',
         f'<text x="{gx0-6}" y="{gy0+gh}" text-anchor="end" font-family="{PUB_MONO}" font-size="7.8" fill="{MUT}">0.0x</text>',
-        # 하단 오프라인 조향·안전 검증 미니 Booktabs
-        f'<line x1="564" y1="528" x2="1064" y2="528" stroke="{INK}" stroke-width="1.3"/>',
-        f'<text x="564" y="544" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">Offline Diagnostic Metric</text>',
-        f'<text x="798" y="544" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{MUT}">Unaligned Baseline</text>',
-        f'<text x="920" y="544" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{C1}">Aligned / Gated</text>',
-        f'<line x1="564" y1="550" x2="1064" y2="550" stroke="{INK}" stroke-width="0.8"/>',
-        f'<text x="564" y="568" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">Action Direction MAE (L/R Agree.)</text>',
-        f'<text x="798" y="568" font-family="{PUB_MONO}" font-size="8.4" fill="{MUT}">25.13 deg (ENC-E2E)</text>',
-        f'<text x="920" y="568" font-family="{PUB_MONO}" font-size="8.6" font-weight="700" fill="{C1}">0.54 deg (98.7%)</text>',
-        f'<rect x="564" y="576" width="500" height="24" fill="#F9FAFB"/>',
-        f'<text x="564" y="592" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">Negative-Instruction Stop Rate *</text>',
-        f'<text x="798" y="592" font-family="{PUB_MONO}" font-size="8.4" fill="{MUT}">0.0% (Vision-Only)</text>',
-        f'<text x="920" y="592" font-family="{PUB_MONO}" font-size="8.6" font-weight="700" fill="{C1}">99.5% (10-seed)</text>',
-        f'<text x="564" y="616" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">Horizontal-Flip BBox Robustness *</text>',
-        f'<text x="798" y="616" font-family="{PUB_MONO}" font-size="8.4" fill="{MUT}">86.0% (No Aug.)</text>',
-        f'<text x="920" y="616" font-family="{PUB_MONO}" font-size="8.6" font-weight="700" fill="{C1}">94.3% (+BBox Aug)</text>',
-        f'<line x1="564" y1="626" x2="1064" y2="626" stroke="{INK}" stroke-width="1.3"/>',
-        f'<text x="564" y="642" font-family="{PUB_FONT}" font-size="8.0" fill="{MUT}">* Separate text-conditioned head variant (1,536-d) evaluated in 10-seed offline session replay.</text>',
+        # 하단 둥근 오프라인 조향·안전 검증 카드
+        f'<rect x="564" y="514" width="500" height="114" rx="11" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>',
+        f'<rect x="565" y="515" width="498" height="24" rx="10" fill="#F8FAFC"/>',
+        f'<line x1="565" y1="539" x2="1063" y2="539" stroke="#E2E8F0" stroke-width="1.0"/>',
+        f'<text x="576" y="531" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">Offline Diagnostic Metric</text>',
+        f'<text x="794" y="531" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{MUT}">Unaligned Baseline</text>',
+        f'<text x="926" y="531" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{C1}">Aligned / Gated</text>',
+        f'<text x="576" y="558" font-family="{PUB_FONT}" font-size="8.7" font-weight="700" fill="{INK}">Action Direction MAE (L/R Agree.)</text>',
+        f'<text x="794" y="558" font-family="{PUB_MONO}" font-size="8.3" fill="{MUT}">25.13 deg (ENC-E2E)</text>',
+        _pill(922, 545, 130, 18, "0.54 deg (98.7%)", C1, "#EFF6FF", "", 8.0, True),
+        f'<rect x="570" y="568" width="488" height="25" rx="6" fill="#F8FAFC"/>',
+        f'<text x="576" y="584" font-family="{PUB_FONT}" font-size="8.7" font-weight="700" fill="{INK}">Negative-Instruction Stop Rate *</text>',
+        f'<text x="794" y="584" font-family="{PUB_MONO}" font-size="8.3" fill="{MUT}">0.0% (Vision-Only)</text>',
+        _pill(922, 571.5, 130, 18, "99.5% (10-seed)", C2, "#ECFDF5", "", 8.0, True),
+        f'<text x="576" y="611" font-family="{PUB_FONT}" font-size="8.7" font-weight="700" fill="{INK}">Horizontal-Flip BBox Robustness *</text>',
+        f'<text x="794" y="611" font-family="{PUB_MONO}" font-size="8.3" fill="{MUT}">86.0% (No Aug.)</text>',
+        _pill(922, 598, 130, 18, "94.3% (+BBox Aug)", C1, "#EFF6FF", "", 8.0, True),
+        f'<text x="566" y="644" font-family="{PUB_FONT}" font-size="8.0" fill="{MUT}">* Separate text-conditioned head variant (1,536-d) evaluated in 10-seed offline session replay.</text>',
     ]
 
     svg_str = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
@@ -647,23 +708,22 @@ def _draw_pub_diag_scene(
     x0: float, y0: float, w: float, h: float, sc: dict,
     items: list[tuple[str, str, str, float]],
 ) -> str:
-    """CVPR/ICRA 논문 스타일 실기 실패 진단 카메라 오버레이 (직각 프레임, Okabe-Ito, 깔끔한 라벨)."""
+    """둥근 카메라 프레임 + 캡슐 배지 + 곡선 롤아웃 오버레이."""
     img_uri = _b64_img(f"docs/v5/{sc['img_src']}")
     cid = f"pubdiag_{sc['id']}"
     elems = [
-        f'<clipPath id="{cid}"><rect x="{x0}" y="{y0}" width="{w}" height="{h}"/></clipPath>',
+        f'<clipPath id="{cid}"><rect x="{x0}" y="{y0}" width="{w}" height="{h}" rx="11"/></clipPath>',
         f'<image href="{img_uri}" x="{x0}" y="{y0}" width="{w}" height="{h}" preserveAspectRatio="xMidYMid slice" clip-path="url(#{cid})"/>',
-        f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" fill="none" stroke="#111827" stroke-width="0.9"/>',
+        f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" rx="11" fill="none" stroke="#CBD5E1" stroke-width="1.3"/>',
     ]
     bb = sc["bbox"]
     side = math.sqrt(max(0.002, float(bb[2])))
     bw = min(0.90, side * 1.15) * w
     bh = min(0.90, side / 1.15) * h
-    bx = x0 + max(3.0, min(w - bw - 3.0, float(bb[0]) * w - bw / 2.0))
-    by = y0 + max(3.0, min(h - bh - 3.0, float(bb[1]) * h - bh / 2.0))
-    elems.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bh:.1f}" fill="none" stroke="#0072B2" stroke-width="2.2"/>')
-    elems.append(f'<rect x="{bx:.1f}" y="{max(y0+3, by-16):.1f}" width="132" height="15" fill="rgba(255,255,255,0.90)"/>')
-    elems.append(f'<text x="{bx+4:.1f}" y="{max(y0+13, by-5):.1f}" font-family="{PUB_MONO}" font-size="8.6" font-weight="700" fill="#0072B2">BBox area={bb[2]:.2f}</text>')
+    bx = x0 + max(5.0, min(w - bw - 5.0, float(bb[0]) * w - bw / 2.0))
+    by = y0 + max(5.0, min(h - bh - 5.0, float(bb[1]) * h - bh / 2.0))
+    elems.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="5" fill="none" stroke="#0072B2" stroke-width="2.2"/>')
+    elems.append(_pill(bx, max(y0 + 5.0, by - 19.0), 124, 17, f"BBox area={bb[2]:.2f}", "#0072B2", "rgba(255,255,255,0.93)", "#0072B2", 8.2, True))
 
     ox, oy, scale = x0 + w * 0.5, y0 + h - 16.0, 118.0
     ms = sc["models"]
@@ -672,33 +732,34 @@ def _draw_pub_diag_scene(
         lx, ly = float(m["cmd"][0]), float(m["cmd"][1])
         if m["stop"]:
             full_lbl = f"{label}: STOP"
-            pw_lbl = max(136.0, len(full_lbl) * 5.2 + 12.0)
-            r = 8.0 + abs(yoff) * 0.25
-            elems.append(f'<circle cx="{ox:.1f}" cy="{oy:.1f}" r="{r:.1f}" fill="none" stroke="{col}" stroke-width="2.8"/>')
+            pw_lbl = max(138.0, len(full_lbl) * 5.2 + 14.0)
+            r = 8.5 + abs(yoff) * 0.25
+            elems.append(f'<circle cx="{ox:.1f}" cy="{oy:.1f}" r="{r:.1f}" fill="rgba(255,255,255,0.28)" stroke="{col}" stroke-width="2.8"/>')
             lx_pos = ox + r + 8 if yoff >= 0 else ox - r - pw_lbl - 8
-            elems.append(f'<rect x="{lx_pos:.1f}" y="{oy - 9 + yoff*0.4:.1f}" width="{pw_lbl:.1f}" height="16" fill="rgba(255,255,255,0.92)" stroke="{col}" stroke-width="0.8"/>')
-            elems.append(f'<text x="{lx_pos+5:.1f}" y="{oy + 2 + yoff*0.4:.1f}" font-family="{PUB_MONO}" font-size="8.3" font-weight="700" fill="{col}">{html.escape(full_lbl)}</text>')
+            elems.append(_pill(lx_pos, oy - 9 + yoff * 0.4, pw_lbl, 18, full_lbl, col, "rgba(255,255,255,0.94)", col, 8.2, True))
         else:
             full_lbl = f"{label}: GO"
-            pw_lbl = max(132.0, len(full_lbl) * 5.2 + 12.0)
-            tx = max(x0 + 18, min(x0 + w - pw_lbl - 10, ox + ly * scale))
-            ty = max(y0 + 22, min(y0 + h - 18, oy - lx * scale))
-            elems.append(f'<line x1="{ox:.1f}" y1="{oy:.1f}" x2="{tx:.1f}" y2="{ty:.1f}" stroke="{col}" stroke-width="3.2" stroke-linecap="round"/>')
-            elems.append(f'<circle cx="{tx:.1f}" cy="{ty:.1f}" r="4.0" fill="{col}"/>')
-            elems.append(f'<rect x="{tx+7:.1f}" y="{ty - 9 + yoff*0.35:.1f}" width="{pw_lbl:.1f}" height="16" fill="rgba(255,255,255,0.92)" stroke="{col}" stroke-width="0.8"/>')
-            elems.append(f'<text x="{tx+12:.1f}" y="{ty + 2 + yoff*0.35:.1f}" font-family="{PUB_MONO}" font-size="8.3" font-weight="700" fill="{col}">{html.escape(full_lbl)}</text>')
+            pw_lbl = max(134.0, len(full_lbl) * 5.2 + 14.0)
+            tx = max(x0 + 18, min(x0 + w - pw_lbl - 12, ox + ly * scale))
+            ty = max(y0 + 24, min(y0 + h - 18, oy - lx * scale))
+            ctrl_x = ox + (tx - ox) * 0.25
+            ctrl_y = oy + (ty - oy) * 0.65
+            elems.append(f'<path d="M {ox:.1f},{oy:.1f} Q {ctrl_x:.1f},{ctrl_y:.1f} {tx:.1f},{ty:.1f}" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="6.0" stroke-linecap="round"/>')
+            elems.append(f'<path d="M {ox:.1f},{oy:.1f} Q {ctrl_x:.1f},{ctrl_y:.1f} {tx:.1f},{ty:.1f}" fill="none" stroke="{col}" stroke-width="3.2" stroke-linecap="round"/>')
+            elems.append(f'<circle cx="{tx:.1f}" cy="{ty:.1f}" r="4.2" fill="{col}" stroke="#FFFFFF" stroke-width="1.2"/>')
+            elems.append(_pill(tx + 7, ty - 9 + yoff * 0.35, pw_lbl, 18, full_lbl, col, "rgba(255,255,255,0.94)", col, 8.2, True))
     return "\n".join(elems)
 
 
 def build_03_research_question_diagnostic() -> None:
-    """Figure 3: CVPR/ICRA Publication Style — Visual Shortcut Diagnosis & Counterfactual Audit."""
+    """Figure 3: Rounded Academic Style — Visual Shortcut Diagnosis & Counterfactual Audit."""
     W, H = 1100, 745
     fam = json.loads((ROOT / "docs/v5/egvla2_fm/family_arch_compare.json").read_text(encoding="utf-8"))
     sc_map = {s["id"]: s for s in fam["scenes"]}
     sc1 = sc_map["sc1_chair_center"]
     sc3 = sc_map["sc3_chair_close"]
 
-    C1, C2, C3, WARN = "#0072B2", "#009E73", "#D55E00", "#E69F00"
+    C1, C2, C3, WARN = "#0072B2", "#009E73", "#D55E00", "#D97706"
     INK, MUT, RULE = "#111827", "#4B5563", "#D1D5DB"
 
     ov1 = _draw_pub_diag_scene(
@@ -710,21 +771,21 @@ def build_03_research_question_diagnostic() -> None:
         [("VLM-E2E-Hidden", "Latent E2E (Hidden)", C3, -6), ("VLM-E2E-SoftLoc", "EGVLA-3 (Soft-Loc)", C2, 10)],
     )
 
-    # ── Panel (c): Counterfactual Protocol + Background-Swap Flip Rate Bar Chart ──
+    # ── Panel (c): Rounded Capsule Counterfactual Flow + Pill Bars ──
     c_svg = [
-        f'<text x="36" y="362" font-family="{PUB_FONT}" font-size="12.0" font-weight="700" fill="{INK}">(c) Counterfactual Background-Swap Policy Flip Rate (↓ Lower = Less Shortcut)</text>',
-        f'<line x1="36" y1="371" x2="530" y2="371" stroke="{RULE}" stroke-width="0.8"/>',
-        f'<rect x="36" y="382" width="144" height="32" rx="2" fill="#F8FAFC" stroke="{C1}" stroke-width="1.0"/>',
+        _sec_hdr(36, 362, 530, "c", "Counterfactual Background-Swap Flip Rate (↓ Lower = Better)", C3, "#FFF7ED"),
+        f'<rect x="36" y="382" width="144" height="34" rx="12" fill="#EFF6FF" fill-opacity="0.6" stroke="{C1}" stroke-width="1.1"/>',
         f'<text x="108" y="396" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{C1}">BBox: Fixed</text>',
-        f'<text x="108" y="408" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.8" fill="{MUT}">[cx, cy, area, valid]</text>',
-        f'<text x="190" y="402" text-anchor="middle" font-family="{PUB_FONT}" font-size="11" font-weight="700" fill="{INK}">+</text>',
-        f'<rect x="200" y="382" width="154" height="32" rx="2" fill="#FFF7ED" stroke="{C3}" stroke-width="1.0"/>',
+        f'<text x="108" y="409" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.8" fill="{MUT}">[cx, cy, area, valid]</text>',
+        f'<circle cx="190" cy="399" r="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9"/>',
+        f'<text x="190" y="402.5" text-anchor="middle" font-family="{PUB_FONT}" font-size="10.5" font-weight="700" fill="{INK}">+</text>',
+        f'<rect x="200" y="382" width="154" height="34" rx="12" fill="#FFF7ED" stroke="{C3}" stroke-width="1.1"/>',
         f'<text x="277" y="396" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{C3}">Vis Feat: Shuffled</text>',
-        f'<text x="277" y="408" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.8" fill="{MUT}">Random scene background</text>',
-        f'<line x1="354" y1="398" x2="374" y2="398" stroke="{INK}" stroke-width="1.2" marker-end="url(#pubArr)"/>',
-        f'<rect x="376" y="382" width="154" height="32" rx="2" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.0"/>',
+        f'<text x="277" y="409" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.8" fill="{MUT}">Random scene background</text>',
+        f'<line x1="354" y1="399" x2="374" y2="399" stroke="#475569" stroke-width="1.3" stroke-linecap="round" marker-end="url(#pubArr)"/>',
+        f'<rect x="376" y="382" width="154" height="34" rx="12" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.1"/>',
         f'<text x="453" y="396" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{INK}">Policy Flip Rate (%)</text>',
-        f'<text x="453" y="408" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.8" fill="{MUT}">Ideal = 0.0% (Invariant)</text>',
+        f'<text x="453" y="409" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.8" fill="{MUT}">Ideal = 0.0% (Invariant)</text>',
     ]
     swap_bars = [
         ("Modular Baseline (No Swap)", 27.4, C3),
@@ -733,83 +794,82 @@ def build_03_research_question_diagnostic() -> None:
         ("EGVLA-2 (Modular + 50% Swap)", 0.0, C2),
         ("EGVLA-3 (Soft-Loc E2E)", 0.0, C2),
     ]
-    sy = 446
+    sy = 448
     for tick in (0, 10, 20, 30):
-        tx_t = 224.0 + 224.0 * (tick / 30.0)
-        c_svg.append(f'<line x1="{tx_t:.1f}" y1="432" x2="{tx_t:.1f}" y2="612" stroke="{"#111827" if tick==0 else "#E5E7EB"}" stroke-width="{"1.0" if tick==0 else "0.8"}"{" stroke-dasharray=\"2 2\"" if tick>0 else ""}/>')
-        c_svg.append(f'<text x="{tx_t:.1f}" y="625" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.0" fill="{MUT}">{tick}%</text>')
+        tx_t = 224.0 + 220.0 * (tick / 30.0)
+        c_svg.append(f'<line x1="{tx_t:.1f}" y1="432" x2="{tx_t:.1f}" y2="614" stroke="{"#334155" if tick==0 else "#E2E8F0"}" stroke-width="{"1.0" if tick==0 else "0.8"}"{" stroke-dasharray=\"2 2\"" if tick>0 else ""}/>')
+        c_svg.append(f'<text x="{tx_t:.1f}" y="627" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.0" fill="{MUT}">{tick}%</text>')
     for lbl, val, col in swap_bars:
-        bw = max(3.0, 224.0 * (val / 30.0))
+        bw = max(8.0, 220.0 * (val / 30.0))
         c_svg.append(f'<text x="36" y="{sy}" font-family="{PUB_FONT}" font-size="9.1" font-weight="{"700" if val==0 else "400"}" fill="{INK}">{html.escape(lbl)}</text>')
-        c_svg.append(f'<rect x="224" y="{sy-10}" width="224" height="14" fill="#F3F4F6" fill-opacity="0.6"/>')
-        c_svg.append(f'<rect x="224" y="{sy-10}" width="{bw:.1f}" height="14" fill="{col}"/>')
-        c_svg.append(f'<text x="456" y="{sy}" font-family="{PUB_MONO}" font-size="9.4" font-weight="700" fill="{col}">{val:.1f}%</text>')
+        c_svg.append(f'<rect x="224" y="{sy-10}" width="220" height="14" rx="7" fill="#F1F5F9"/>')
+        c_svg.append(f'<rect x="224" y="{sy-10}" width="{bw:.1f}" height="14" rx="7" fill="{col}"/>')
+        pbg = "#ECFDF5" if val == 0 else ("#FEF3C7" if col == WARN else "#FFF7ED")
+        c_svg.append(_pill(452, sy - 11.5, 58, 17, f"{val:.1f}%", col, pbg, "", 8.2, True))
         sy += 35
-    c_svg.append(f'<text x="36" y="646" font-family="{PUB_FONT}" font-size="8.5" fill="{MUT}">* Motivation (EGVLA-1): 81.4% of 630 offline errors were substitutable actions (1.97% critical L/R flip),</text>')
-    c_svg.append(f'<text x="44" y="660" font-family="{PUB_FONT}" font-size="8.5" fill="{MUT}">showing that single-object BC memorizes background appearance cues without counterfactual invariance.</text>')
+    c_svg.append(f'<text x="36" y="648" font-family="{PUB_FONT}" font-size="8.4" fill="{MUT}">* Motivation (EGVLA-1): 81.4% of 630 offline errors were substitutable actions (1.97% critical L/R flip),</text>')
+    c_svg.append(f'<text x="44" y="662" font-family="{PUB_FONT}" font-size="8.4" fill="{MUT}">showing that single-object BC memorizes background appearance cues without counterfactual invariance.</text>')
 
-    # ── Panel (d): Offline Generalization & Shortcut Audit Matrix (Booktabs) ──
+    # ── Panel (d): Rounded Audit Matrix Card + Pill Diagnosis Chips ──
     d_rows = [
-        ("Modular (No Swap)", "0.0%", "46.5%", "27.4%", "+2.7%p", "Shortcut", C3),
-        ("Modular (Seed Retry)", "100.0%", "30.2%", "11.0%", "-0.3%p", "Partial", WARN),
-        ("EGVLA-2 (Swap+Area)", "100.0%", "93.0%", "0.0%", "+100.0%p", "Grounded", C2),
-        ("Latent E2E (Hidden)", "100.0%", "18.6%", "14.9%", "0.0%p", "Shortcut", C3),
-        ("Soft-Loc E2E (Frozen)", "100.0%", "100.0%", "0.0%", "+100.0%p", "Grounded", C2),
-        ("EGVLA-3 (Joint LoRA)", "100.0%", "97.7%", "0.0%", "+100.0%p", "Grounded", C2),
+        ("Modular (No Swap)", "0.0%", "46.5%", "27.4%", "+2.7%p", "Shortcut", C3, "#FFF7ED"),
+        ("Modular (Seed Retry)", "100.0%", "30.2%", "11.0%", "-0.3%p", "Partial", WARN, "#FEF3C7"),
+        ("EGVLA-2 (Swap+Area)", "100.0%", "93.0%", "0.0%", "+100.0%p", "Grounded", C2, "#ECFDF5"),
+        ("Latent E2E (Hidden)", "100.0%", "18.6%", "14.9%", "0.0%p", "Shortcut", C3, "#FFF7ED"),
+        ("Soft-Loc E2E (Frozen)", "100.0%", "100.0%", "0.0%", "+100.0%p", "Grounded", C2, "#ECFDF5"),
+        ("EGVLA-3 (Joint LoRA)", "100.0%", "97.7%", "0.0%", "+100.0%p", "Grounded", C2, "#ECFDF5"),
     ]
-    dy0 = 408
+    dy0 = 404
     drh = 34
+    dbot = dy0 + 26 + len(d_rows) * drh - 6
     d_svg = [
-        f'<text x="570" y="362" font-family="{PUB_FONT}" font-size="12.0" font-weight="700" fill="{INK}">(d) Offline Generalization &amp; Shortcut Audit (1,458 Real Frames, Unseen Chair)</text>',
-        f'<line x1="570" y1="{dy0-17}" x2="1064" y2="{dy0-17}" stroke="{INK}" stroke-width="1.5"/>',
-        f'<text x="570" y="{dy0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">Policy Variant</text>',
-        f'<text x="700" y="{dy0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">Init. GO</text>',
-        f'<text x="762" y="{dy0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">Stop Acc.</text>',
-        f'<text x="832" y="{dy0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">Bg Flip ↓</text>',
-        f'<text x="902" y="{dy0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">Scale Δ</text>',
-        f'<text x="982" y="{dy0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">Diagnosis</text>',
-        f'<line x1="570" y1="{dy0+8}" x2="1064" y2="{dy0+8}" stroke="{INK}" stroke-width="0.9"/>',
+        _sec_hdr(570, 362, 1064, "d", "Offline Generalization &amp; Shortcut Audit (1,458 Real Frames)", C2, "#ECFDF5"),
+        f'<rect x="570" y="{dy0-20}" width="494" height="{dbot - (dy0-20)}" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>',
+        f'<rect x="571" y="{dy0-19}" width="492" height="27" rx="11" fill="#F8FAFC"/>',
+        f'<line x1="571" y1="{dy0+8}" x2="1063" y2="{dy0+8}" stroke="#CBD5E1" stroke-width="1.0"/>',
+        f'<text x="580" y="{dy0}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">Policy Variant</text>',
+        f'<text x="704" y="{dy0}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">Init. GO</text>',
+        f'<text x="764" y="{dy0}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">Stop Acc.</text>',
+        f'<text x="832" y="{dy0}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">Bg Flip ↓</text>',
+        f'<text x="900" y="{dy0}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">Scale Δ</text>',
+        f'<text x="980" y="{dy0}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">Diagnosis</text>',
     ]
-    for i, (m, cgo, cst, flp, sa, verd, col) in enumerate(d_rows):
+    for i, (m, cgo, cst, flp, sa, verd, col, vbg) in enumerate(d_rows):
         ry = dy0 + 28 + i * drh
         if i % 2 == 1:
-            d_svg.append(f'<rect x="570" y="{ry-17}" width="494" height="{drh}" fill="#F9FAFB"/>')
+            d_svg.append(f'<rect x="575" y="{ry-17}" width="484" height="{drh-2}" rx="6" fill="#F8FAFC"/>')
         if i == 3:
-            d_svg.append(f'<line x1="570" y1="{ry-17}" x2="1064" y2="{ry-17}" stroke="#9CA3AF" stroke-width="0.7" stroke-dasharray="3 2"/>')
-        d_svg.append(f'<text x="570" y="{ry}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">{html.escape(m)}</text>')
-        d_svg.append(f'<text x="700" y="{ry}" font-family="{PUB_MONO}" font-size="8.6" fill="{C3 if cgo=="0.0%" else INK}">{cgo}</text>')
-        d_svg.append(f'<text x="762" y="{ry}" font-family="{PUB_MONO}" font-size="8.6" font-weight="{"700" if col==C2 else "400"}" fill="{col if col!=WARN else INK}">{cst}</text>')
-        d_svg.append(f'<text x="832" y="{ry}" font-family="{PUB_MONO}" font-size="8.6" font-weight="{"700" if flp=="0.0%" else "400"}" fill="{C2 if flp=="0.0%" else C3}">{flp}</text>')
-        d_svg.append(f'<text x="902" y="{ry}" font-family="{PUB_MONO}" font-size="8.6" fill="{C2 if "+100" in sa else MUT}">{sa}</text>')
-        d_svg.append(f'<text x="982" y="{ry}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{col}">{verd}</text>')
-    dbot = dy0 + 28 + len(d_rows) * drh - 12
-    d_svg.append(f'<line x1="570" y1="{dbot}" x2="1064" y2="{dbot}" stroke="{INK}" stroke-width="1.5"/>')
-    d_svg.append(f'<text x="570" y="{dbot+20}" font-family="{PUB_FONT}" font-size="8.4" fill="{MUT}">* Scale Δ: stop-rate increase from far BBox (&lt;0.10) to close BBox (&gt;=0.25) under fixed visual features.</text>')
+            d_svg.append(f'<line x1="578" y1="{ry-18}" x2="1056" y2="{ry-18}" stroke="#CBD5E1" stroke-width="0.9" stroke-dasharray="4 3"/>')
+        d_svg.append(f'<text x="580" y="{ry}" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">{html.escape(m)}</text>')
+        d_svg.append(f'<text x="704" y="{ry}" font-family="{PUB_MONO}" font-size="8.5" fill="{C3 if cgo=="0.0%" else INK}">{cgo}</text>')
+        d_svg.append(f'<text x="764" y="{ry}" font-family="{PUB_MONO}" font-size="8.5" font-weight="{"700" if col==C2 else "400"}" fill="{col if col!=WARN else INK}">{cst}</text>')
+        d_svg.append(f'<text x="832" y="{ry}" font-family="{PUB_MONO}" font-size="8.5" font-weight="{"700" if flp=="0.0%" else "400"}" fill="{C2 if flp=="0.0%" else C3}">{flp}</text>')
+        d_svg.append(f'<text x="900" y="{ry}" font-family="{PUB_MONO}" font-size="8.5" fill="{C2 if "+100" in sa else MUT}">{sa}</text>')
+        d_svg.append(_pill(974, ry - 12, 80, 17, verd, col, vbg, "", 8.0))
+    d_svg.append(f'<text x="570" y="{dbot+19}" font-family="{PUB_FONT}" font-size="8.3" fill="{MUT}">* Scale Δ: stop-rate increase from far BBox (&lt;0.10) to close BBox (&gt;=0.25) under fixed visual features.</text>')
 
     svg_str = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
   <defs>
     <marker id="pubArr" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-      <path d="M0,0.8 L5.2,3 L0,5.2 Z" fill="{INK}"/>
+      <path d="M0,0.8 L5.2,3 L0,5.2 Z" fill="#475569"/>
     </marker>
   </defs>
   <rect x="0" y="0" width="{W}" height="{H}" fill="#FFFFFF"/>
   <!-- Panel (a) -->
-  <text x="36" y="34" font-family="{PUB_FONT}" font-size="12.0" font-weight="700" fill="{INK}">(a) Zero-Shot Initiation Failure on Unseen Object (Target Area = 0.06)</text>
-  <line x1="36" y1="43" x2="530" y2="43" stroke="{RULE}" stroke-width="0.8"/>
-  <text x="36" y="59" font-family="{PUB_FONT}" font-size="9.0" fill="{MUT}">Instruction: &quot;go to the brown wooden chair&quot; (Action head trained on 300 basket episodes only)</text>
+  {_sec_hdr(36, 34, 530, "a", "Zero-Shot Initiation Failure on Unseen Object (Area = 0.06)", C1, "#EFF6FF")}
+  <text x="38" y="59" font-family="{PUB_FONT}" font-size="9.0" fill="{MUT}">Instruction: &quot;go to the brown wooden chair&quot; (Action head trained on 300 basket episodes only)</text>
   {ov1}
-  <rect x="36" y="290" width="494" height="36" rx="2" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="0.9"/>
-  <text x="44" y="305" font-family="{PUB_MONO}" font-size="8.2" fill="{C3}">Baseline (No Swap): [0.04,-0.02] STOP (Real SR 0/5) — 768-d appearance shortcut</text>
-  <text x="44" y="319" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{C2}">EGVLA-2 (50% Swap): [0.68,-0.02] GO   (Real SR 15/15) — geometry-grounded policy</text>
+  <rect x="36" y="290" width="494" height="38" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.0"/>
+  <text x="46" y="305" font-family="{PUB_MONO}" font-size="8.1" fill="{C3}">Baseline (No Swap): [0.04,-0.02] STOP (Real SR 0/5) — 768-d appearance shortcut</text>
+  <text x="46" y="320" font-family="{PUB_MONO}" font-size="8.1" font-weight="700" fill="{C2}">EGVLA-2 (50% Swap): [0.68,-0.02] GO   (Real SR 15/15) — geometry-grounded policy</text>
 
   <!-- Panel (b) -->
-  <text x="570" y="34" font-family="{PUB_FONT}" font-size="12.0" font-weight="700" fill="{INK}">(b) End-to-End VLA Arrival-Stop Ablation (Unseen Chair, Area = 0.36, Offline)</text>
-  <line x1="570" y1="43" x2="1064" y2="43" stroke="{RULE}" stroke-width="0.8"/>
-  <text x="570" y="59" font-family="{PUB_FONT}" font-size="9.0" fill="{MUT}">End-to-End VLA Ablation: 1-Pass Latent Hidden State vs. Differentiable Soft-Loc Bottleneck</text>
+  {_sec_hdr(570, 34, 1064, "b", "End-to-End VLA Arrival-Stop Ablation (Area = 0.36, Offline)", C3, "#FFF7ED")}
+  <text x="572" y="59" font-family="{PUB_FONT}" font-size="9.0" fill="{MUT}">End-to-End VLA Ablation: 1-Pass Latent Hidden State vs. Differentiable Soft-Loc Bottleneck</text>
   {ov2}
-  <rect x="570" y="290" width="494" height="36" rx="2" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="0.9"/>
-  <text x="578" y="305" font-family="{PUB_MONO}" font-size="8.2" fill="{C3}">Latent E2E (Hidden):  [0.26,+0.15] GO   (18.6% stop) — lacks spatial bottleneck</text>
-  <text x="578" y="319" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{C2}">EGVLA-3 (Soft-Loc):   [0.00, 0.00] STOP (97.7% stop) — differentiable &lt;loc&gt; bottleneck</text>
+  <rect x="570" y="290" width="494" height="38" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.0"/>
+  <text x="580" y="305" font-family="{PUB_MONO}" font-size="8.1" fill="{C3}">Latent E2E (Hidden):  [0.26,+0.15] GO   (18.6% stop) — lacks spatial bottleneck</text>
+  <text x="580" y="320" font-family="{PUB_MONO}" font-size="8.1" font-weight="700" fill="{C2}">EGVLA-3 (Soft-Loc):   [0.00, 0.00] STOP (97.7% stop) — differentiable &lt;loc&gt; bottleneck</text>
 
   {"".join(c_svg)}
   {"".join(d_svg)}
@@ -827,107 +887,100 @@ def build_04_eg1_vs_eg2_protocol_y2() -> None:
     C1, C2, C3 = "#0072B2", "#009E73", "#D55E00"
     INK, MUT, RULE = "#111827", "#4B5563", "#D1D5DB"
 
-    # ── Panel (a): Real Arrival Photos + Side-View Pinhole Geometry Diagram ──
+    # ── Panel (a): Rounded Real Arrival Photos + Rounded Pinhole Geometry Card ──
     a_svg = [
-        f'<text x="36" y="34" font-family="{PUB_FONT}" font-size="12.2" font-weight="700" fill="{INK}">(a) Object-Size Bias under Area Stopping vs. Ground-Line (y2 = cy + h/2)</text>',
-        f'<line x1="36" y1="43" x2="536" y2="43" stroke="{RULE}" stroke-width="0.8"/>',
+        _sec_hdr(36, 34, 536, "a", "Object-Size Bias vs. Ground-Line (y2 = cy + h/2)", C1, "#EFF6FF"),
         # Basket photo
-        f'<text x="36" y="61" font-family="{PUB_FONT}" font-size="9.5" font-weight="700" fill="{C2}">Small Object: Basket (area=0.28, y2=1.00)</text>',
-        f'<clipPath id="pubBsk"><rect x="36" y="68" width="242" height="128"/></clipPath>',
+        f'<text x="38" y="61" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{C2}">Small Object: Basket (area=0.28, y2=1.00)</text>',
+        f'<clipPath id="pubBsk"><rect x="36" y="68" width="242" height="128" rx="10"/></clipPath>',
         f'<image href="{basket_uri}" x="36" y="68" width="242" height="128" preserveAspectRatio="xMidYMid slice" clip-path="url(#pubBsk)"/>',
-        f'<rect x="36" y="68" width="242" height="128" fill="none" stroke="{INK}" stroke-width="0.9"/>',
-        f'<line x1="36" y1="190" x2="278" y2="190" stroke="{C2}" stroke-width="2.6" stroke-dasharray="6 3"/>',
-        f'<rect x="40" y="170" width="122" height="15" fill="rgba(255,255,255,0.90)"/>',
-        f'<text x="44" y="181" font-family="{PUB_MONO}" font-size="8.1" font-weight="700" fill="{C2}">y2 = 1.00 (Close)</text>',
+        f'<rect x="36" y="68" width="242" height="128" rx="10" fill="none" stroke="#CBD5E1" stroke-width="1.3"/>',
+        f'<line x1="42" y1="190" x2="272" y2="190" stroke="{C2}" stroke-width="2.6" stroke-dasharray="6 3" stroke-linecap="round"/>',
+        _pill(44, 168, 126, 17, "y2 = 1.00 (Close)", C2, "rgba(255,255,255,0.93)", C2, 8.0, True),
         # Chair photo
-        f'<text x="294" y="61" font-family="{PUB_FONT}" font-size="9.5" font-weight="700" fill="{C3}">Tall Object: Chair (area=0.29, y2=0.82)</text>',
-        f'<clipPath id="pubChr"><rect x="294" y="68" width="242" height="128"/></clipPath>',
+        f'<text x="296" y="61" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{C3}">Tall Object: Chair (area=0.29, y2=0.82)</text>',
+        f'<clipPath id="pubChr"><rect x="294" y="68" width="242" height="128" rx="10"/></clipPath>',
         f'<image href="{chair_uri}" x="294" y="68" width="242" height="128" preserveAspectRatio="xMidYMid slice" clip-path="url(#pubChr)"/>',
-        f'<rect x="294" y="68" width="242" height="128" fill="none" stroke="{INK}" stroke-width="0.9"/>',
-        f'<line x1="294" y1="172" x2="536" y2="172" stroke="{C3}" stroke-width="2.6" stroke-dasharray="6 3"/>',
-        f'<rect x="298" y="152" width="118" height="15" fill="rgba(255,255,255,0.90)"/>',
-        f'<text x="302" y="163" font-family="{PUB_MONO}" font-size="8.1" font-weight="700" fill="{C3}">y2 = 0.82 (Far)</text>',
-        # 측면 핀홀 기하 단면도 (Side-View Pinhole Geometry)
-        f'<rect x="36" y="206" width="500" height="118" rx="2" fill="#FAFAFA" stroke="#D1D5DB" stroke-width="0.9"/>',
-        f'<text x="46" y="222" font-family="{PUB_FONT}" font-size="9.0" font-weight="700" fill="{INK}">Side-View Pinhole Geometry: Why Ground-Line (y2) Tracks Physical Distance</text>',
-        # 바닥선
-        f'<line x1="56" y1="306" x2="516" y2="306" stroke="{INK}" stroke-width="1.2"/>',
-        # 로봇 카메라
-        f'<rect x="64" y="266" width="32" height="40" rx="2" fill="#E5E7EB" stroke="{INK}" stroke-width="1.0"/>',
-        f'<circle cx="96" cy="276" r="4" fill="{C1}"/>',
+        f'<rect x="294" y="68" width="242" height="128" rx="10" fill="none" stroke="#CBD5E1" stroke-width="1.3"/>',
+        f'<line x1="300" y1="172" x2="530" y2="172" stroke="{C3}" stroke-width="2.6" stroke-dasharray="6 3" stroke-linecap="round"/>',
+        _pill(302, 150, 120, 17, "y2 = 0.82 (Far)", C3, "rgba(255,255,255,0.93)", C3, 8.0, True),
+        # 측면 핀홀 기하 단면도 (둥근 카드)
+        f'<rect x="36" y="206" width="500" height="120" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1"/>',
+        f'<text x="48" y="222" font-family="{PUB_FONT}" font-size="9.0" font-weight="700" fill="{INK}">Side-View Pinhole Geometry: Why Ground-Line (y2) Tracks Physical Distance</text>',
+        f'<line x1="56" y1="306" x2="516" y2="306" stroke="#334155" stroke-width="1.3" stroke-linecap="round"/>',
+        f'<rect x="64" y="266" width="32" height="40" rx="6" fill="#E2E8F0" stroke="#475569" stroke-width="1.1"/>',
+        f'<circle cx="96" cy="276" r="4.2" fill="{C1}" stroke="#FFFFFF" stroke-width="1.0"/>',
         f'<text x="80" y="260" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.8" font-weight="700" fill="{INK}">Robot Cam</text>',
-        # 이미지 평면 (점선)
         f'<line x1="146" y1="234" x2="146" y2="304" stroke="{C1}" stroke-width="1.2" stroke-dasharray="3 2"/>',
         f'<text x="146" y="230" text-anchor="middle" font-family="{PUB_MONO}" font-size="7.4" fill="{C1}">Image Plane</text>',
-        # 가까운 낮은 바구니
-        f'<rect x="242" y="274" width="38" height="32" fill="#ECFDF5" stroke="{C2}" stroke-width="1.4"/>',
+        f'<rect x="242" y="274" width="38" height="32" rx="4" fill="#ECFDF5" stroke="{C2}" stroke-width="1.4"/>',
         f'<text x="261" y="269" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.8" font-weight="700" fill="{C2}">Basket</text>',
-        f'<line x1="96" y1="276" x2="242" y2="306" stroke="{C2}" stroke-width="1.3" stroke-dasharray="4 2"/>',
-        f'<circle cx="146" cy="286" r="2.8" fill="{C2}"/>',
-        f'<rect x="150" y="291" width="68" height="11" fill="#FAFAFA" opacity="0.92"/>',
-        f'<text x="152" y="299.5" font-family="{PUB_MONO}" font-size="7.3" font-weight="700" fill="{C2}">y2=1.00 (near)</text>',
-        # 먼 키 큰 의자 (같은 시야각 = 같은 BBox area!)
-        f'<rect x="424" y="236" width="40" height="70" fill="#FFF7ED" stroke="{C3}" stroke-width="1.4"/>',
+        f'<line x1="96" y1="276" x2="242" y2="306" stroke="{C2}" stroke-width="1.4" stroke-dasharray="4 2"/>',
+        f'<circle cx="146" cy="286" r="3.0" fill="{C2}"/>',
+        f'<rect x="150" y="290" width="72" height="12" rx="6" fill="#F8FAFC" opacity="0.95"/>',
+        f'<text x="153" y="299" font-family="{PUB_MONO}" font-size="7.3" font-weight="700" fill="{C2}">y2=1.00 (near)</text>',
+        f'<rect x="424" y="236" width="40" height="70" rx="4" fill="#FFF7ED" stroke="{C3}" stroke-width="1.4"/>',
         f'<text x="444" y="275" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.8" font-weight="700" fill="{C3}">Chair</text>',
-        f'<line x1="96" y1="276" x2="424" y2="306" stroke="{C3}" stroke-width="1.3" stroke-dasharray="4 2"/>',
-        f'<circle cx="146" cy="280" r="2.8" fill="{C3}"/>',
+        f'<line x1="96" y1="276" x2="424" y2="306" stroke="{C3}" stroke-width="1.4" stroke-dasharray="4 2"/>',
+        f'<circle cx="146" cy="280" r="3.0" fill="{C3}"/>',
         f'<text x="152" y="274" font-family="{PUB_MONO}" font-size="7.3" font-weight="700" fill="{C3}">y2=0.82 (far)</text>',
-        f'<text x="286" y="319" text-anchor="middle" font-family="{PUB_MONO}" font-size="7.5" fill="{MUT}">Equal BBox area (~0.29), but ground contact y2 maps monotonically to floor distance d</text>',
+        f'<text x="286" y="320" text-anchor="middle" font-family="{PUB_MONO}" font-size="7.4" fill="{MUT}">Equal BBox area (~0.29), but ground contact y2 maps monotonically to floor distance d</text>',
     ]
 
-    # ── Panel (b): Offline Verification Table (VLA 표준 지표명 + 보수적 트레이드오프 명시) ──
+    # ── Panel (b): Rounded Stopping Audit Card + Trade-Off Card ──
     b_rows = [
-        ("Small-Object Terminal Stop (Basket, y2=1.00)", "100.0%", "100.0%", C2),
-        ("Tall-Object Premature Stop (Chair, y2=0.82) ↓", "100.0% (Early)", "0.0% (Continues)", C1),
-        ("Mid-Range Premature Stop (y2 0.78-0.86) ↓", "26.3%", "3.0%", C2),
-        ("Near-Target Terminal Stop (y2 >= 0.95) ↑", "24.8%", "85.7%", C2),
-        ("Background-Swap Policy Flip Rate ↓", "0.0%", "0.2%", C2),
+        ("Small-Object Terminal Stop (Basket, y2=1.00)", "100.0%", "100.0%", C2, "#ECFDF5"),
+        ("Tall-Object Premature Stop (Chair, y2=0.82) ↓", "100.0% (Early)", "0.0% (Continues)", C1, "#EFF6FF"),
+        ("Mid-Range Premature Stop (y2 0.78-0.86) ↓", "26.3%", "3.0%", C2, "#ECFDF5"),
+        ("Near-Target Terminal Stop (y2 >= 0.95) ↑", "24.8%", "85.7%", C2, "#ECFDF5"),
+        ("Background-Swap Policy Flip Rate ↓", "0.0%", "0.2%", C2, "#ECFDF5"),
     ]
     by0 = 86
     brh = 33
+    bbot = by0 + 26 + len(b_rows) * brh - 6
     b_svg = [
-        f'<text x="568" y="34" font-family="{PUB_FONT}" font-size="12.0" font-weight="700" fill="{INK}">(b) Scale-Invariant Stopping Policy Audit (Offline Real-Log Replay)</text>',
-        f'<line x1="568" y1="{by0-17}" x2="1064" y2="{by0-17}" stroke="{INK}" stroke-width="1.5"/>',
-        f'<text x="568" y="{by0}" font-family="{PUB_FONT}" font-size="9.3" font-weight="700" fill="{INK}">Offline Stopping Metric</text>',
-        f'<text x="822" y="{by0}" font-family="{PUB_FONT}" font-size="9.3" font-weight="700" fill="{MUT}">Area Policy</text>',
-        f'<text x="932" y="{by0}" font-family="{PUB_FONT}" font-size="9.3" font-weight="700" fill="{C1}">Ground-Line (y2)</text>',
-        f'<line x1="568" y1="{by0+8}" x2="1064" y2="{by0+8}" stroke="{INK}" stroke-width="0.9"/>',
+        _sec_hdr(568, 34, 1064, "b", "Scale-Invariant Stopping Policy Audit (Offline Replay)", C2, "#ECFDF5"),
+        f'<rect x="568" y="{by0-20}" width="496" height="{bbot - (by0-20)}" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>',
+        f'<rect x="569" y="{by0-19}" width="494" height="27" rx="11" fill="#F8FAFC"/>',
+        f'<line x1="569" y1="{by0+8}" x2="1063" y2="{by0+8}" stroke="#CBD5E1" stroke-width="1.0"/>',
+        f'<text x="580" y="{by0}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">Offline Stopping Metric</text>',
+        f'<text x="822" y="{by0}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{MUT}">Area Policy</text>',
+        f'<text x="936" y="{by0}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{C1}">Ground-Line (y2)</text>',
     ]
-    for i, (m, v_ag, v_y2, col) in enumerate(b_rows):
+    for i, (m, v_ag, v_y2, col, pbg) in enumerate(b_rows):
         ry = by0 + 28 + i * brh
         if i % 2 == 1:
-            b_svg.append(f'<rect x="568" y="{ry-18}" width="496" height="{brh}" fill="#F9FAFB"/>')
-        b_svg.append(f'<text x="568" y="{ry}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">{html.escape(m)}</text>')
-        b_svg.append(f'<text x="822" y="{ry}" font-family="{PUB_MONO}" font-size="8.5" fill="{MUT}">{html.escape(v_ag)}</text>')
-        b_svg.append(f'<text x="932" y="{ry}" font-family="{PUB_MONO}" font-size="8.7" font-weight="700" fill="{col}">{html.escape(v_y2)}</text>')
-    bbot = by0 + 28 + len(b_rows) * brh - 12
-    b_svg.append(f'<line x1="568" y1="{bbot}" x2="1064" y2="{bbot}" stroke="{INK}" stroke-width="1.5"/>')
-    b_svg.append(f'<rect x="568" y="{bbot+12}" width="496" height="46" rx="2" fill="#F8FAFC" stroke="#E5E7EB" stroke-width="0.9"/>')
-    b_svg.append(f'<text x="578" y="{bbot+27}" font-family="{PUB_FONT}" font-size="8.3" font-weight="700" fill="{INK}">Conservative Status &amp; Trade-Off:</text>')
-    b_svg.append(f'<text x="578" y="{bbot+40}" font-family="{PUB_FONT}" font-size="8.0" fill="{MUT}">Offline replay only (closed-loop robot test pending). Distant basket initiation: 84.9% (vs. 97.1% Area);</text>')
-    b_svg.append(f'<text x="578" y="{bbot+52}" font-family="{PUB_FONT}" font-size="8.0" fill="{MUT}">11/30 real pilot (area&gt;=0.28, 30/30) confirmed basket ~8-18cm vs. chair ~50-60cm under area stopping.</text>')
+            b_svg.append(f'<rect x="574" y="{ry-18}" width="484" height="{brh-2}" rx="6" fill="#F8FAFC"/>')
+        b_svg.append(f'<text x="580" y="{ry}" font-family="{PUB_FONT}" font-size="8.7" font-weight="700" fill="{INK}">{html.escape(m)}</text>')
+        b_svg.append(f'<text x="822" y="{ry}" font-family="{PUB_MONO}" font-size="8.4" fill="{MUT}">{html.escape(v_ag)}</text>')
+        pw_b = 114 if "Continues" in v_y2 else 68
+        b_svg.append(_pill(934, ry - 12, pw_b, 17, v_y2, col, pbg, "", 8.0, True))
+    b_svg.append(f'<rect x="568" y="{bbot+10}" width="496" height="48" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.0"/>')
+    b_svg.append(f'<text x="580" y="{bbot+25}" font-family="{PUB_FONT}" font-size="8.3" font-weight="700" fill="{INK}">Conservative Status &amp; Trade-Off:</text>')
+    b_svg.append(f'<text x="580" y="{bbot+39}" font-family="{PUB_FONT}" font-size="8.0" fill="{MUT}">Offline replay only (closed-loop robot test pending). Distant basket initiation: 84.9% (vs. 97.1% Area);</text>')
+    b_svg.append(f'<text x="580" y="{bbot+51}" font-family="{PUB_FONT}" font-size="8.0" fill="{MUT}">11/30 real pilot (area&gt;=0.28, 30/30) confirmed basket ~8-18cm vs. chair ~50-60cm under area stopping.</text>')
 
-    # ── Panel (c): Common 3x3 Real-Robot Protocol (EGVLA-1 vs EGVLA-2) ──
+    # ── Panel (c): Smooth S-Curve 3x3 Trajectory Grid + Rounded Protocol Card ──
     cy_hdr = 368
     c_svg = [
-        f'<text x="36" y="{cy_hdr}" font-family="{PUB_FONT}" font-size="12.0" font-weight="700" fill="{INK}">(c) Standardized Closed-Loop Benchmark Design — 3x3 Start-Goal Grid (Planned)</text>',
-        f'<line x1="36" y1="{cy_hdr+9}" x2="1064" y2="{cy_hdr+9}" stroke="{RULE}" stroke-width="0.8"/>',
-        f'<rect x="36" y="{cy_hdr+22}" width="494" height="270" rx="2" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="0.9"/>',
-        f'<text x="52" y="{cy_hdr+44}" font-family="{PUB_FONT}" font-size="9.6" font-weight="700" fill="{INK}">Shared 9 Trajectories (3 Start Poses x 3 Randomized Goal Locations)</text>',
+        _sec_hdr(36, cy_hdr, 1064, "c", "Standardized Closed-Loop Benchmark Design — 3x3 Start-Goal Grid (Planned)", C1, "#EFF6FF"),
+        f'<rect x="36" y="{cy_hdr+22}" width="494" height="270" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>',
+        f'<text x="54" y="{cy_hdr+44}" font-family="{PUB_FONT}" font-size="9.6" font-weight="700" fill="{INK}">Shared 9 Trajectories (3 Start Poses x 3 Randomized Goal Locations)</text>',
     ]
     gxs = [110, 283, 456]
-    gy, sy_pos = cy_hdr + 72, cy_hdr + 226
-    for gx, gl in zip(gxs, ("Goal A (Left)", "Goal B (Center)", "Goal C (Right)")):
-        c_svg.append(f'<rect x="{gx-58}" y="{gy}" width="116" height="32" rx="2" fill="#FFFFFF" stroke="{C2}" stroke-width="1.4"/>')
-        c_svg.append(f'<text x="{gx}" y="{gy+20}" text-anchor="middle" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{C2}">{gl}</text>')
+    gy, sy_pos = cy_hdr + 70, cy_hdr + 226
+    mid_y = (gy + 32 + sy_pos) / 2.0
     for sx in gxs:
         for gx in gxs:
-            c_svg.append(f'<line x1="{sx}" y1="{sy_pos}" x2="{gx}" y2="{gy+32}" stroke="#9CA3AF" stroke-width="1.0" stroke-dasharray="3 3"/>')
-    c_svg.append(f'<rect x="185" y="{cy_hdr+150}" width="196" height="24" rx="2" fill="#FFFFFF" stroke="#D1D5DB"/>')
-    c_svg.append(f'<text x="283" y="{cy_hdr+166}" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.8" font-weight="700" fill="{INK}">3 x 3 = 9 Shared Trajectories</text>')
+            c_svg.append(
+                f'<path d="M {sx},{sy_pos} C {sx},{mid_y:.1f} {gx},{mid_y:.1f} {gx},{gy+32}" '
+                f'fill="none" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="4 3" stroke-linecap="round"/>'
+            )
+    for gx, gl in zip(gxs, ("Goal A (Left)", "Goal B (Center)", "Goal C (Right)")):
+        c_svg.append(_pill(gx - 60, gy, 120, 32, gl, C2, "#FFFFFF", C2, 9.2))
+    c_svg.append(_pill(177, cy_hdr + 148, 212, 26, "3 x 3 = 9 Shared Trajectories", INK, "#FFFFFF", "#94A3B8", 8.8, True))
     for sx, sl in zip(gxs, ("Start 1 (-50cm)", "Start 2 (0cm)", "Start 3 (+50cm)")):
-        c_svg.append(f'<rect x="{sx-58}" y="{sy_pos}" width="116" height="32" rx="2" fill="#FFFFFF" stroke="{C1}" stroke-width="1.4"/>')
-        c_svg.append(f'<text x="{sx}" y="{sy_pos+20}" text-anchor="middle" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{C1}">{sl}</text>')
+        c_svg.append(_pill(sx - 60, sy_pos, 120, 32, sl, C1, "#FFFFFF", C1, 9.2))
 
     p_rows = [
         ("Start x Goal Grid", "3 Starts x 3 Goals (9 routes)", "3 Starts x 3 Goals (9 routes)"),
@@ -939,22 +992,22 @@ def build_04_eg1_vs_eg2_protocol_y2() -> None:
     ]
     py0 = cy_hdr + 44
     prh = 37
+    pbot = py0 + 27 + len(p_rows) * prh - 6
     c_svg += [
-        f'<line x1="564" y1="{py0-17}" x2="1064" y2="{py0-17}" stroke="{INK}" stroke-width="1.5"/>',
-        f'<text x="564" y="{py0}" font-family="{PUB_FONT}" font-size="9.6" font-weight="700" fill="{INK}">Protocol Item</text>',
-        f'<text x="692" y="{py0}" font-family="{PUB_FONT}" font-size="9.6" font-weight="700" fill="{C1}">EGVLA-1 (Baseline)</text>',
-        f'<text x="874" y="{py0}" font-family="{PUB_FONT}" font-size="9.6" font-weight="700" fill="{C2}">EGVLA-2 (Proposed)</text>',
-        f'<line x1="564" y1="{py0+8}" x2="1064" y2="{py0+8}" stroke="{INK}" stroke-width="0.9"/>',
+        f'<rect x="564" y="{py0-22}" width="500" height="{pbot - (py0-22)}" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>',
+        f'<rect x="565" y="{py0-21}" width="498" height="29" rx="13" fill="#F8FAFC"/>',
+        f'<line x1="565" y1="{py0+8}" x2="1063" y2="{py0+8}" stroke="#CBD5E1" stroke-width="1.0"/>',
+        f'<text x="578" y="{py0}" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{INK}">Protocol Item</text>',
+        _pill(696, py0 - 13, 134, 18, "EGVLA-1 (Baseline)", C1, "#EFF6FF", "", 8.4),
+        _pill(874, py0 - 13, 140, 18, "EGVLA-2 (Proposed)", C2, "#ECFDF5", "", 8.4),
     ]
     for i, (item, v1, v2) in enumerate(p_rows):
         ry = py0 + 29 + i * prh
         if i % 2 == 1:
-            c_svg.append(f'<rect x="564" y="{ry-18}" width="500" height="{prh}" fill="#F9FAFB"/>')
-        c_svg.append(f'<text x="564" y="{ry}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">{html.escape(item)}</text>')
-        c_svg.append(f'<text x="692" y="{ry}" font-family="{PUB_FONT}" font-size="8.8" fill="{MUT}">{html.escape(v1)}</text>')
-        c_svg.append(f'<text x="874" y="{ry}" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">{html.escape(v2)}</text>')
-    pbot = py0 + 29 + len(p_rows) * prh - 14
-    c_svg.append(f'<line x1="564" y1="{pbot}" x2="1064" y2="{pbot}" stroke="{INK}" stroke-width="1.5"/>')
+            c_svg.append(f'<rect x="570" y="{ry-18}" width="488" height="{prh-2}" rx="6" fill="#F8FAFC"/>')
+        c_svg.append(f'<text x="578" y="{ry}" font-family="{PUB_FONT}" font-size="9.0" font-weight="700" fill="{INK}">{html.escape(item)}</text>')
+        c_svg.append(f'<text x="698" y="{ry}" font-family="{PUB_FONT}" font-size="8.6" fill="{MUT}">{html.escape(v1)}</text>')
+        c_svg.append(f'<text x="876" y="{ry}" font-family="{PUB_FONT}" font-size="8.6" font-weight="700" fill="{INK}">{html.escape(v2)}</text>')
 
     svg_str = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
   <rect x="0" y="0" width="{W}" height="{H}" fill="#FFFFFF"/>
@@ -967,102 +1020,113 @@ def build_04_eg1_vs_eg2_protocol_y2() -> None:
 
 
 def build_05_publications_awards_stack() -> None:
-    """Figure 5: CVPR/ICRA Academic Summary — Research Timeline, Publications, Systems & Technical Stack."""
-    W, H = 1100, 610
+    """Figure 5: Rounded Academic Summary — Research Timeline, Publications, Systems & Tag-Pill Stack."""
+    W, H = 1100, 622
     C1, C2, C3 = "#0072B2", "#009E73", "#D55E00"
     INK, MUT, RULE = "#111827", "#4B5563", "#D1D5DB"
 
     # (a) Research & Engineering Progression Timeline (2024 - 2026)
     milestones = [
-        ("2024.05", "Liberty", "LangGraph Multi-Agent", "Excellence Award", C3),
-        ("2024.10", "Ladi & JCCT", "RAG System & KCI Paper", "IPACT Outstanding", C2),
-        ("2025.03", "Serbot 2 Stack", "Jetson Linux + ROS2 Ctrl", "Platform Integration", C1),
-        ("2026.11", "EGVLA-1 (KCI)", "On-Board VLA · SR 92.0%", "Published · JKSCI 31(11)", C2),
-        ("2026.11-12", "EGVLA-2 & 3", "Zero-Shot SR 100% · Soft-Loc", "45/45 + 30/30 Real & E2E", C1),
+        ("2024.05", "Liberty", "LangGraph Multi-Agent", "Excellence Award", C3, "#FFF7ED"),
+        ("2024.10", "Ladi & JCCT", "RAG System & KCI Paper", "IPACT Outstanding", C2, "#ECFDF5"),
+        ("2025.03", "Serbot 2 Stack", "Jetson Linux + ROS2 Ctrl", "Platform Integration", C1, "#EFF6FF"),
+        ("2026.11", "EGVLA-1 (KCI)", "On-Board VLA · SR 92.0%", "Published · JKSCI 31(11)", C2, "#ECFDF5"),
+        ("2026.11-12", "EGVLA-2 & 3", "Zero-Shot SR 100% · Soft-Loc", "45/45 + 30/30 Real & E2E", C1, "#EFF6FF"),
     ]
     tl_svg = [
-        f'<text x="36" y="34" font-family="{PUB_FONT}" font-size="12.2" font-weight="700" fill="{INK}">(a) Research &amp; Engineering Progression (2024 – 2026)</text>',
-        f'<line x1="36" y1="43" x2="1064" y2="43" stroke="{RULE}" stroke-width="0.8"/>',
-        f'<line x1="88" y1="74" x2="1012" y2="74" stroke="#9CA3AF" stroke-width="1.6"/>',
+        _sec_hdr(36, 34, 1064, "a", "Research &amp; Engineering Progression (2024 – 2026)", C1, "#EFF6FF"),
+        f'<line x1="92" y1="73" x2="1008" y2="73" stroke="#CBD5E1" stroke-width="3.0" stroke-linecap="round"/>',
     ]
-    for i, (dt, nm, sub, tag, col) in enumerate(milestones):
+    for i, (dt, nm, sub, tag, col, tbg) in enumerate(milestones):
         mx = 128 + i * 211
-        tl_svg.append(f'<circle cx="{mx}" cy="74" r="5.5" fill="{col}" stroke="#FFFFFF" stroke-width="1.5"/>')
-        tl_svg.append(f'<text x="{mx}" y="61" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.4" font-weight="700" fill="{col}">{dt}</text>')
-        tl_svg.append(f'<rect x="{mx-88}" y="86" width="176" height="44" rx="2" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="0.9"/>')
+        tl_svg.append(f'<circle cx="{mx}" cy="73" r="9.0" fill="{tbg}" stroke="{col}" stroke-width="1.2"/>')
+        tl_svg.append(f'<circle cx="{mx}" cy="73" r="4.5" fill="{col}"/>')
+        tl_svg.append(f'<text x="{mx}" y="58" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{col}">{dt}</text>')
+        tl_svg.append(f'<rect x="{mx-90}" y="86" width="180" height="52" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>')
         tl_svg.append(f'<text x="{mx}" y="102" text-anchor="middle" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{INK}">{html.escape(nm)}</text>')
-        tl_svg.append(f'<text x="{mx}" y="114" text-anchor="middle" font-family="{PUB_FONT}" font-size="8.0" fill="{MUT}">{html.escape(sub)}</text>')
-        tl_svg.append(f'<text x="{mx}" y="125" text-anchor="middle" font-family="{PUB_MONO}" font-size="7.4" font-weight="700" fill="{col}">{html.escape(tag)}</text>')
+        tl_svg.append(f'<text x="{mx}" y="115" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.9" fill="{MUT}">{html.escape(sub)}</text>')
+        tl_svg.append(_pill(mx - 76, 120, 152, 15, tag, col, tbg, "", 7.2, True))
 
-    # (b) Peer-Reviewed Publications (KCI Indexed)
-    oy = 126
+    # (b) Peer-Reviewed Publications (Rounded Card + Pill Badges)
+    oy = 136
     p_svg = [
-        f'<text x="36" y="{34+oy}" font-family="{PUB_FONT}" font-size="12.2" font-weight="700" fill="{INK}">(b) Peer-Reviewed Journal Publications (KCI Indexed)</text>',
-        f'<line x1="36" y1="{45+oy}" x2="1064" y2="{45+oy}" stroke="{INK}" stroke-width="1.5"/>',
-        f'<text x="36" y="{63+oy}" font-family="{PUB_FONT}" font-size="9.6" font-weight="700" fill="{INK}">Venue</text>',
-        f'<text x="144" y="{63+oy}" font-family="{PUB_FONT}" font-size="9.6" font-weight="700" fill="{INK}">Role</text>',
-        f'<text x="230" y="{63+oy}" font-family="{PUB_FONT}" font-size="9.6" font-weight="700" fill="{INK}">Official Title &amp; Bibliographic Details</text>',
-        f'<text x="922" y="{63+oy}" font-family="{PUB_FONT}" font-size="9.6" font-weight="700" fill="{INK}">Status</text>',
-        f'<line x1="36" y1="{71+oy}" x2="1064" y2="{71+oy}" stroke="{INK}" stroke-width="0.9"/>',
-        f'<text x="36" y="{93+oy}" font-family="{PUB_MONO}" font-size="9.0" font-weight="700" fill="{C1}">JKSCI 31(11)</text>',
-        f'<text x="144" y="{93+oy}" font-family="{PUB_FONT}" font-size="9.0" font-weight="700" fill="{INK}">1st Author</text>',
-        f'<text x="230" y="{93+oy}" font-family="{PUB_FONT}" font-size="8.6" font-weight="700" fill="{INK}">EdgeGround-VLA: A Lightweight Model Fusing Heterogeneous Grounding Encoders for Goal-Directed Navigation in Wheeled Robots</text>',
-        f'<text x="230" y="{108+oy}" font-family="{PUB_FONT}" font-size="8.3" fill="{MUT}">Min-Woo Lee, In-Yeop Choi · JKSCI Vol.31 No.11, pp.151-165 (KCI ART003405866) · 1.13M/459.3M (0.25%), Orin NX SR 92.0%</text>',
-        f'<text x="922" y="{93+oy}" font-family="{PUB_MONO}" font-size="8.6" font-weight="700" fill="{C2}">Published (2026.11)</text>',
-        f'<rect x="36" y="{118+oy}" width="1028" height="40" fill="#F9FAFB"/>',
-        f'<text x="36" y="{136+oy}" font-family="{PUB_MONO}" font-size="9.0" font-weight="700" fill="{C2}">JCCT 10(6)</text>',
-        f'<text x="144" y="{136+oy}" font-family="{PUB_FONT}" font-size="9.0" font-weight="700" fill="{INK}">2nd Author</text>',
-        f'<text x="230" y="{136+oy}" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{INK}">Designing Conversational AI Services Using RAG-Based Loneliness Analysis for Koreans</text>',
-        f'<text x="230" y="{151+oy}" font-family="{PUB_FONT}" font-size="8.3" fill="{MUT}">JCCT Vol.10 No.6, pp.625-633 · KCI Indexed · IPACT 2024 Outstanding Paper Award</text>',
-        f'<text x="922" y="{136+oy}" font-family="{PUB_MONO}" font-size="8.6" font-weight="700" fill="{C2}">Published (2024.11)</text>',
-        f'<line x1="36" y1="{162+oy}" x2="1064" y2="{162+oy}" stroke="{INK}" stroke-width="1.5"/>',
+        _sec_hdr(36, 34 + oy, 1064, "b", "Peer-Reviewed Journal Publications (KCI Indexed)", C2, "#ECFDF5"),
+        f'<rect x="36" y="{50+oy}" width="1028" height="114" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>',
+        f'<rect x="37" y="{51+oy}" width="1026" height="24" rx="11" fill="#F8FAFC"/>',
+        f'<line x1="37" y1="{75+oy}" x2="1063" y2="{75+oy}" stroke="#CBD5E1" stroke-width="1.0"/>',
+        f'<text x="48" y="{67+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">Venue</text>',
+        f'<text x="150" y="{67+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">Role</text>',
+        f'<text x="234" y="{67+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">Official Title &amp; Bibliographic Details</text>',
+        f'<text x="926" y="{67+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">Status</text>',
+
+        _pill(46, 82 + oy, 92, 18, "JKSCI 31(11)", C1, "#EFF6FF", "", 8.0, True),
+        f'<text x="150" y="{95+oy}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">1st Author</text>',
+        f'<text x="234" y="{94+oy}" font-family="{PUB_FONT}" font-size="8.5" font-weight="700" fill="{INK}">EdgeGround-VLA: A Lightweight Model Fusing Heterogeneous Grounding Encoders for Goal-Directed Navigation in Wheeled Robots</text>',
+        f'<text x="234" y="{109+oy}" font-family="{PUB_FONT}" font-size="8.1" fill="{MUT}">Min-Woo Lee, In-Yeop Choi · JKSCI Vol.31 No.11, pp.151-165 (KCI ART003405866) · 1.13M/459.3M (0.25%), Orin NX SR 92.0%</text>',
+        _pill(920, 82 + oy, 132, 19, "Published (2026.11)", C2, "#ECFDF5", "#6EE7B7", 8.0, True),
+
+        f'<rect x="42" y="{118+oy}" width="1016" height="40" rx="8" fill="#F8FAFC"/>',
+        _pill(46, 126 + oy, 92, 18, "JCCT 10(6)", C2, "#ECFDF5", "", 8.0, True),
+        f'<text x="150" y="{139+oy}" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{INK}">2nd Author</text>',
+        f'<text x="234" y="{138+oy}" font-family="{PUB_FONT}" font-size="8.6" font-weight="700" fill="{INK}">Designing Conversational AI Services Using RAG-Based Loneliness Analysis for Koreans</text>',
+        f'<text x="234" y="{152+oy}" font-family="{PUB_FONT}" font-size="8.1" fill="{MUT}">JCCT Vol.10 No.6, pp.625-633 · KCI Indexed · IPACT 2024 Outstanding Paper Award</text>',
+        _pill(920, 126 + oy, 132, 19, "Published (2024.11)", C2, "#ECFDF5", "#6EE7B7", 8.0, True),
     ]
 
-    # (c) Systems & Awards + (d) Technical Stack
+    # (c) Systems & Awards (Rounded Card) + (d) Tag-Pill Technical Stack
     b_rows = [
-        ("Serbot 2 Integration", "Jetson Orin Linux + ROS2 driver & locomotion stack", "2025.01-03"),
-        ("Ladi (RAG System)", "KiwiBM25 + FAISS + CrossEncoder routine recommender", "Best Project"),
-        ("Liberty (Multi-Agent)", "LangGraph legal QA multi-agent (PM & Lead Architect)", "Excellence"),
-        ("Honors & Competitions", "Capstone Silver (2026) · Kangnengthon Grand Prize (2025)", "SW 1st · AI Exc."),
+        ("Serbot 2 Integration", "Jetson Orin Linux + ROS2 driver & locomotion stack", "2025.01-03", C1, "#EFF6FF"),
+        ("Ladi (RAG System)", "KiwiBM25 + FAISS + CrossEncoder routine recommender", "Best Project", C2, "#ECFDF5"),
+        ("Liberty (Multi-Agent)", "LangGraph legal QA multi-agent (PM & Lead Architect)", "Excellence", C3, "#FFF7ED"),
+        ("Honors & Competitions", "Capstone Silver (2026) · Kangnengthon Grand (2025)", "SW 1st · AI Exc.", C1, "#EFF6FF"),
     ]
     by0 = 222 + oy
-    brh = 39
+    brh = 37
+    bbot_c = by0 + 24 + len(b_rows) * brh - 4
     b_svg = [
-        f'<text x="36" y="{192+oy}" font-family="{PUB_FONT}" font-size="12.2" font-weight="700" fill="{INK}">(c) Robotics / Agent Systems &amp; Honors</text>',
-        f'<line x1="36" y1="{by0-17}" x2="574" y2="{by0-17}" stroke="{INK}" stroke-width="1.5"/>',
-        f'<text x="36" y="{by0}" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{INK}">Project / Honor</text>',
-        f'<text x="178" y="{by0}" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{INK}">Scope</text>',
-        f'<text x="488" y="{by0}" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{INK}">Outcome</text>',
-        f'<line x1="36" y1="{by0+8}" x2="574" y2="{by0+8}" stroke="{INK}" stroke-width="0.9"/>',
+        _sec_hdr(36, 190 + oy, 574, "c", "Robotics / Agent Systems &amp; Honors", C1, "#EFF6FF"),
+        f'<rect x="36" y="{by0-18}" width="538" height="{bbot_c - (by0-18)}" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>',
+        f'<rect x="37" y="{by0-17}" width="536" height="25" rx="11" fill="#F8FAFC"/>',
+        f'<line x1="37" y1="{by0+8}" x2="573" y2="{by0+8}" stroke="#CBD5E1" stroke-width="1.0"/>',
+        f'<text x="48" y="{by0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">Project / Honor</text>',
+        f'<text x="182" y="{by0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">Scope</text>',
+        f'<text x="480" y="{by0}" font-family="{PUB_FONT}" font-size="9.1" font-weight="700" fill="{INK}">Outcome</text>',
     ]
-    for i, (nm, sc, out) in enumerate(b_rows):
-        ry = by0 + 29 + i * brh
+    for i, (nm, sc, out, ocol, obg) in enumerate(b_rows):
+        ry = by0 + 27 + i * brh
         if i % 2 == 1:
-            b_svg.append(f'<rect x="36" y="{ry-18}" width="538" height="{brh}" fill="#F9FAFB"/>')
-        b_svg.append(f'<text x="36" y="{ry}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{INK}">{html.escape(nm)}</text>')
-        b_svg.append(f'<text x="178" y="{ry}" font-family="{PUB_FONT}" font-size="8.6" fill="{MUT}">{html.escape(sc)}</text>')
-        b_svg.append(f'<text x="488" y="{ry}" font-family="{PUB_MONO}" font-size="8.4" font-weight="700" fill="{C1}">{html.escape(out)}</text>')
-    b_svg.append(f'<line x1="36" y1="{by0 + 29 + len(b_rows)*brh - 14}" x2="574" y2="{by0 + 29 + len(b_rows)*brh - 14}" stroke="{INK}" stroke-width="1.5"/>')
+            b_svg.append(f'<rect x="42" y="{ry-17}" width="526" height="{brh-2}" rx="6" fill="#F8FAFC"/>')
+        b_svg.append(f'<text x="48" y="{ry}" font-family="{PUB_FONT}" font-size="9.0" font-weight="700" fill="{INK}">{html.escape(nm)}</text>')
+        b_svg.append(f'<text x="182" y="{ry}" font-family="{PUB_FONT}" font-size="8.3" fill="{MUT}">{html.escape(sc)}</text>')
+        b_svg.append(_pill(468, ry - 12, 98, 17, out, ocol, obg, "", 7.6, True))
+
+    def _tag_row(x_start: float, y_top: float, tags: list[str], col: str, bg: str) -> str:
+        cx_t = x_start
+        elems_t = []
+        for tg in tags:
+            tw = max(44.0, len(tg) * 5.2 + 16.0)
+            elems_t.append(_pill(cx_t, y_top, tw, 17, tg, col, bg, "", 7.6, True))
+            cx_t += tw + 6.0
+        return "".join(elems_t)
 
     c_svg = [
-        f'<text x="604" y="{192+oy}" font-family="{PUB_FONT}" font-size="12.2" font-weight="700" fill="{INK}">(d) Core Technical Stack &amp; Links</text>',
-        f'<line x1="604" y1="{205+oy}" x2="1064" y2="{205+oy}" stroke="{INK}" stroke-width="1.5"/>',
+        _sec_hdr(604, 190 + oy, 1064, "d", "Core Technical Stack &amp; Links", C3, "#FFF7ED"),
 
-        f'<rect x="604" y="{215+oy}" width="460" height="52" rx="2" fill="#F8FAFC" stroke="{C1}" stroke-width="1.0"/>',
-        f'<text x="616" y="{233+oy}" font-family="{PUB_FONT}" font-size="9.6" font-weight="700" fill="{C1}">AI &amp; Vision-Language-Action (VLA)</text>',
-        f'<text x="616" y="{249+oy}" font-family="{PUB_MONO}" font-size="8.4" fill="{INK}">PyTorch · HuggingFace · LoRA/PEFT · Flow Matching</text>',
-        f'<text x="616" y="{262+oy}" font-family="{PUB_MONO}" font-size="8.2" fill="{MUT}">Florence-2 · OWLv2 · Kosmos-2 · SigLIP · PaliGemma2</text>',
+        f'<rect x="604" y="{206+oy}" width="460" height="60" rx="12" fill="#F8FAFC" stroke="#BFDBFE" stroke-width="1.2"/>',
+        f'<text x="616" y="{221+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{C1}">AI &amp; Vision-Language-Action (VLA)</text>',
+        _tag_row(616, 226 + oy, ["PyTorch", "HuggingFace", "LoRA/PEFT", "Flow Matching", "Florence-2"], C1, "#EFF6FF"),
+        _tag_row(616, 246 + oy, ["OWLv2", "Kosmos-2", "SigLIP", "PaliGemma2"], "#334155", "#FFFFFF"),
 
-        f'<rect x="604" y="{274+oy}" width="460" height="44" rx="2" fill="#F8FAFC" stroke="{C2}" stroke-width="1.0"/>',
-        f'<text x="616" y="{291+oy}" font-family="{PUB_FONT}" font-size="9.6" font-weight="700" fill="{C2}">Robotics &amp; On-Device Deployment</text>',
-        f'<text x="616" y="{308+oy}" font-family="{PUB_MONO}" font-size="8.4" fill="{INK}">ROS2 · Jetson Orin NX · Async Control (10Hz) · Ubuntu Linux</text>',
+        f'<rect x="604" y="{273+oy}" width="460" height="44" rx="12" fill="#F8FAFC" stroke="#A7F3D0" stroke-width="1.2"/>',
+        f'<text x="616" y="{288+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{C2}">Robotics &amp; On-Device Deployment</text>',
+        _tag_row(616, 294 + oy, ["ROS2", "Jetson Orin NX", "10Hz ZOH Ctrl", "Ubuntu Linux"], C2, "#ECFDF5"),
 
-        f'<rect x="604" y="{325+oy}" width="460" height="44" rx="2" fill="#F8FAFC" stroke="{C3}" stroke-width="1.0"/>',
-        f'<text x="616" y="{342+oy}" font-family="{PUB_FONT}" font-size="9.6" font-weight="700" fill="{C3}">Agent Orchestration &amp; Retrieval</text>',
-        f'<text x="616" y="{359+oy}" font-family="{PUB_MONO}" font-size="8.4" fill="{INK}">LangGraph · FAISS · KiwiBM25 · CrossEncoder · FastAPI · Git</text>',
+        f'<rect x="604" y="{324+oy}" width="460" height="44" rx="12" fill="#F8FAFC" stroke="#FED7AA" stroke-width="1.2"/>',
+        f'<text x="616" y="{339+oy}" font-family="{PUB_FONT}" font-size="9.2" font-weight="700" fill="{C3}">Agent Orchestration &amp; Retrieval</text>',
+        _tag_row(616, 345 + oy, ["LangGraph", "FAISS", "KiwiBM25", "CrossEncoder", "FastAPI", "Git"], C3, "#FFF7ED"),
 
-        f'<rect x="604" y="{378+oy}" width="460" height="30" rx="2" fill="#111827"/>',
-        f'<text x="834" y="{397+oy}" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.8" font-weight="700" fill="#FFFFFF">minuum.github.io/EdgeGroundVLA  |  github.com/minuum  |  minwool0357@gmail.com</text>',
+        f'<rect x="604" y="{375+oy}" width="460" height="30" rx="15" fill="#0F172A"/>',
+        f'<text x="834" y="{394+oy}" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.6" font-weight="700" fill="#FFFFFF">minuum.github.io/EdgeGroundVLA  |  github.com/minuum  |  minwool0357@gmail.com</text>',
     ]
 
     svg_str = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
@@ -1071,7 +1135,7 @@ def build_05_publications_awards_stack() -> None:
   {"".join(p_svg)}
   {"".join(b_svg)}
   {"".join(c_svg)}
-  <text x="36" y="{H - 14}" font-family="{PUB_FONT}" font-size="9.1" fill="{MUT}">Figure 5. Research &amp; engineering progression (2024-2026), publications, real-robot &amp; agent systems, honors, and technical stack.</text>
+  <text x="36" y="{H - 12}" font-family="{PUB_FONT}" font-size="9.0" fill="{MUT}">Figure 5. Research &amp; engineering progression (2024-2026), KCI journal publications, real-robot &amp; agent systems, honors, and technical stack.</text>
 </svg>'''
     _save_svg_and_png("05_publications_awards_stack", svg_str)
 
