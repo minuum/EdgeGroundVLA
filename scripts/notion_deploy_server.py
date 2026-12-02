@@ -106,6 +106,12 @@ def _build_blocks(payload: dict) -> list[dict]:
                 _rich_text(summary_line + "\n"),
                 _rich_text("Project Page", bold=True, url="https://minuum.github.io/EdgeGroundVLA/"),
                 _rich_text("  ·  "),
+                _rich_text(
+                    "KCI Paper (JKSCI 2026)",
+                    bold=True,
+                    url="https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART003405866",
+                ),
+                _rich_text("  ·  "),
                 _rich_text("GitHub", bold=True, url="https://github.com/minuum"),
                 _rich_text("  ·  "),
                 _rich_text("minwool0357@gmail.com", bold=True, url="mailto:minwool0357@gmail.com"),
