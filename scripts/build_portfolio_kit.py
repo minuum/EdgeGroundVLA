@@ -392,7 +392,7 @@ def build_01_profile_roadmap() -> None:
         ("VLA Paradigm", "Modular 2-Stage VLA", "Modular 2-Stage VLA", "End-to-End Differentiable VLA", None),
         ("VLM Backbone", "OWLv2 + Kosmos-2 (Frozen)", "Florence-2-base (Frozen)", "Florence-2-base (Decoder LoRA r=4)", None),
         ("Spatial Bottleneck", "Explicit 2D BBox + Vis Proj. (SG)", "Autoregressive <loc> BBox (SG)", "Soft-Loc Token Expectation (Diff.)", None),
-        ("Action Space & Horizon", "8-Way Discrete 3-DoF (H=1)", "Cont. 2D Velocity [vx, vy] (H=8)", "Cont. 2D Velocity [vx, vy] (H=8)", None),
+        ("Action Space & Horizon", "8-Way Discrete Base Cmd (H=1)", "Cont. 2D Velocity [vx, vy] (H=8)", "Cont. 2D Velocity [vx, vy] (H=8)", None),
         ("Trainable / Total Params", "1.13M / 459.3M (0.25%)", "0.72M / 232M (0.31%, FM Head)", "1.02M / 232M (0.44%, Head+LoRA)", None),
         ("Evaluation Regime", "Closed-Loop · On-Board Orin NX", "Closed-Loop · Robot + GPU Server", "Offline Replay · 1,458 Real Frames", None),
         ("Closed-Loop Success (SR)", "92.0% (276/300; In-Dist. 95.0%)", "100% (45/45 main; 30/30 pilot)", "Not Yet Tested (Offline Only)", (0.92, 1.0, None)),
@@ -505,7 +505,7 @@ def build_01_profile_roadmap() -> None:
         _arrow(456, r3y + 30, 512, C3, "logits"),
         _arch_box(514, r3y, 180, bh, "Soft-Loc Bottleneck", "u=sum(softmax(z)*i/1k)", "0% Parse · Diff. BBox", False, C3, "softloc_dist"),
         _arrow(694, r3y + 30, 718, C3, "feat"),
-        _arch_box(720, r3y, 182, bh, "Flow-Matching Policy", "v_t: float[8x2] (H=8)", "0.72M Joint + KL Reg.", False, C3, "flow_traj"),
+        _arch_box(720, r3y, 182, bh, "Flow-Matching Policy", "v_t: float[8x2] (H=8)", "0.72M E2E + KL Reg.", False, C3, "flow_traj"),
         _arrow(902, r3y + 30, 924, C3),
         _output_robot_box(r3y, bh, C3, "[0.59, -0.32]", "-28.8 deg E2E", "297ms Offline"),
 
@@ -817,7 +817,7 @@ def build_03_research_question_diagnostic() -> None:
         ("EGVLA-2 (Swap+Area)", "100.0%", "93.0%", "0.0%", "+100.0%p", "Grounded", C2, "#ECFDF5"),
         ("Latent E2E (Hidden)", "100.0%", "18.6%", "14.9%", "0.0%p", "Shortcut", C3, "#FFF7ED"),
         ("Soft-Loc E2E (Frozen)", "100.0%", "100.0%", "0.0%", "+100.0%p", "Grounded", C2, "#ECFDF5"),
-        ("EGVLA-3 (Joint LoRA)", "100.0%", "97.7%", "0.0%", "+100.0%p", "Grounded", C2, "#ECFDF5"),
+        ("EGVLA-3 (E2E LoRA)", "100.0%", "97.7%", "0.0%", "+100.0%p", "Grounded", C2, "#ECFDF5"),
     ]
     dy0 = 404
     drh = 34
@@ -965,7 +965,7 @@ def build_04_eg1_vs_eg2_protocol_y2() -> None:
     c_svg = [
         _sec_hdr(36, cy_hdr, 1064, "c", "Standardized Closed-Loop Benchmark Design — 3x3 Start-Goal Grid (Planned)", C1, "#EFF6FF"),
         f'<rect x="36" y="{cy_hdr+22}" width="494" height="270" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>',
-        f'<text x="54" y="{cy_hdr+44}" font-family="{PUB_FONT}" font-size="9.6" font-weight="700" fill="{INK}">Shared 9 Trajectories (3 Start Poses x 3 Randomized Goal Locations)</text>',
+        f'<text x="54" y="{cy_hdr+44}" font-family="{PUB_FONT}" font-size="9.6" font-weight="700" fill="{INK}">Shared 9 Navigation Routes (3 Start Locations x 3 Randomized Goals)</text>',
     ]
     gxs = [110, 283, 456]
     gy, sy_pos = cy_hdr + 70, cy_hdr + 226
@@ -978,7 +978,7 @@ def build_04_eg1_vs_eg2_protocol_y2() -> None:
             )
     for gx, gl in zip(gxs, ("Goal A (Left)", "Goal B (Center)", "Goal C (Right)")):
         c_svg.append(_pill(gx - 60, gy, 120, 32, gl, C2, "#FFFFFF", C2, 9.2))
-    c_svg.append(_pill(177, cy_hdr + 148, 212, 26, "3 x 3 = 9 Shared Trajectories", INK, "#FFFFFF", "#94A3B8", 8.8, True))
+    c_svg.append(_pill(177, cy_hdr + 148, 212, 26, "3 x 3 = 9 Shared Nav Routes", INK, "#FFFFFF", "#94A3B8", 8.8, True))
     for sx, sl in zip(gxs, ("Start 1 (-50cm)", "Start 2 (0cm)", "Start 3 (+50cm)")):
         c_svg.append(_pill(sx - 60, sy_pos, 120, 32, sl, C1, "#FFFFFF", C1, 9.2))
 
@@ -988,7 +988,7 @@ def build_04_eg1_vs_eg2_protocol_y2() -> None:
         ("Total Trial Conditions", "9 Conditions (Single-Object)", "27 Conditions (Zero-Shot Multi-Obj)"),
         ("Language Instruction", "Fixed Noun (\"gray basket\")", "Open-Vocab (\"go to the <obj>\")"),
         ("Compute & Control", "On-Board Orin NX (10Hz ZOH)", "Robot + GPU Server (Linear Ramp)"),
-        ("Primary VLA Metrics", "SR (%), Collision (%), Dist (cm)", "Same + Automated .h5 Trajectory Log"),
+        ("Primary VLA Metrics", "SR (%), Collision (%), Dist (cm)", "Same + Automated .h5 Episode Log"),
     ]
     py0 = cy_hdr + 44
     prh = 37

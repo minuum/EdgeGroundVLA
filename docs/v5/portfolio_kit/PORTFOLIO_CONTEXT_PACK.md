@@ -34,7 +34,7 @@
 - **검증 범위 명시**: **오프라인 실기 프레임 재생 검증 완료 (`1,458` 프레임, 실기 폐루프 주행 미실시)**
 - **아키텍처 & 파라미터**: Florence-2 Decoder LoRA (`r=4`, `0.295M`) + Prefix-Forced `<loc_0~999>` Softmax Expectation (`Soft-Loc`, 문자열 파싱 `0%`) + Flow-Matching Head (`0.722M`) + Teacher KL Regularization (**총 학습 `1.017M / ~232M = 0.44%`**, Action→Decoder LoRA grad norm `0.142`)
 - **오프라인 핵심 지표**:
-  - **Unseen-Object Arrival Stop Accuracy (`area ≥ 0.25`)**: `18.6%` (1-Pass Hidden Latent E2E) → **`97.7%`** (Joint LoRA E2E) / **`100.0%`** (Frozen-VLM Soft-Loc)
+  - **Unseen-Object Arrival Stop Accuracy (`area ≥ 0.25`)**: `18.6%` (1-Pass Hidden Latent E2E) → **`97.7%`** (E2E LoRA) / **`100.0%`** (Frozen-VLM Soft-Loc)
   - **Background-Swap Policy Flip Rate (↓)**: **`14.9% → 0.0%`**
   - **Open-Vocab Grounding Retention**: **`99.8%`** (`cx` MAE `0.0132`), **Action Direction MAE**: **`2.90°`**, **GB10 Latency**: **`296.6 ms`**
 

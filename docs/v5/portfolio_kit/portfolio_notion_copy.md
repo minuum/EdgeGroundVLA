@@ -29,7 +29,7 @@
 
 - **[1단계 · 원인 진단 | EGVLA-1 Offline Error Audit (630건)]**: 오프라인 불일치 `630`건 중 `81.4%`가 의미적으로 대체 가능한 행동(치명적 좌우 반전 `1.97%`)에 집중됨을 확인 → 단일 객체 모방학습이 표적 기하 대신 `Visual Shortcut`(배경 외형 편향)을 암기하는 병목을 규명 → 반사실 검증 및 공간 병목 설계 기준 정립
 - **[2단계 · 인과 검증 | Modular VLA Counterfactual Background-Swap (1,458 실기 프레임)]**: 표적 BBox를 고정하고 배경 시각 특징만 무작위 교체 시, 기본 정책의 `Policy Flip Rate`(배경만 바뀌어도 정지 판정이 뒤집히는 비율)가 `27.4%` 발생(미학습 의자 출발 SR `0/5`) → `50%` Feature Swap + 면적 정지 정합 적용 → Policy Flip Rate `27.4% → 0.0%`, 미학습 의자 출발 `0.0% → 100.0%` 달성
-- **[3단계 · 구조 확장 | End-to-End Spatial Bottleneck Ablation (1,458 실기 프레임)]**: 명시적 공간 병목 없는 Latent E2E(1-Pass Hidden State)는 미학습 의자 `Arrival Stop Accuracy`(근접 정지 정확도) `18.6%` · Policy Flip Rate `14.9%`에 정체 → 미분 가능한 `Soft-Loc Spatial Bottleneck` + `Decoder LoRA Joint Training` 결합 → 근접 정지 `18.6% → 97.7~100.0%`, Policy Flip Rate `14.9% → 0.0%`, `Open-Vocab Grounding` 유지율 `99.8%` 달성 *(실기 검증 예정)*
+- **[3단계 · 구조 확장 | End-to-End Spatial Bottleneck Ablation (1,458 실기 프레임)]**: 명시적 공간 병목 없는 Latent E2E(1-Pass Hidden State)는 미학습 의자 `Arrival Stop Accuracy`(근접 정지 정확도) `18.6%` · Policy Flip Rate `14.9%`에 정체 → 미분 가능한 `Soft-Loc Spatial Bottleneck` + `Decoder LoRA End-to-End Fine-Tuning` 결합 → 근접 정지 `18.6% → 97.7~100.0%`, Policy Flip Rate `14.9% → 0.0%`, `Open-Vocab Grounding` 유지율 `99.8%` 달성 *(실기 검증 예정)*
 
 ![Figure 3. Real-Camera Shortcut Failure Diagnosis & Counterfactual Background-Swap Audit (1,458 Real Frames)](https://minuum.github.io/EdgeGroundVLA/v5/portfolio_kit/03_research_question_diagnostic.png)
 
