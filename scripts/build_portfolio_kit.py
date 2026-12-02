@@ -90,12 +90,22 @@ def _pill(
     )
 
 
-def _sec_hdr(x: float, y: float, x_end: float, tag: str, title: str, col: str = "#0072B2", bg: str = "#EFF6FF") -> str:
-    """둥근 인덱스 알약(a/b/c/d)과 부드러운 구분선을 결합한 모던 학술 섹션 헤더."""
+def _sec_hdr(
+    x: float, y: float, x_end: float, tag: str, title: str,
+    col: str = "#0072B2", bg: str = "#EFF6FF", stage_lbl: str = "",
+) -> str:
+    """둥근 인덱스 알약(a/b/c/d) + 선택적 Stage 배지 + 부드러운 구분선을 결합한 모던 학술 섹션 헤더."""
+    stage_svg = ""
+    tx = x + 31
+    if stage_lbl:
+        sw = max(62.0, len(stage_lbl) * 5.1 + 14.0)
+        stage_svg = _pill(x + 28, y - 13, sw, 18, stage_lbl, col, bg, col, 7.8)
+        tx = x + 34 + sw
     return (
         f'<rect x="{x}" y="{y - 13}" width="24" height="18" rx="9" fill="{bg}" stroke="{col}" stroke-width="0.9"/>'
         f'<text x="{x + 12}" y="{y - 1}" text-anchor="middle" font-family="{PUB_FONT}" font-size="9.5" font-weight="700" fill="{col}">{html.escape(tag)}</text>'
-        f'<text x="{x + 31}" y="{y}" font-family="{PUB_FONT}" font-size="12.0" font-weight="700" fill="#111827">{title}</text>'
+        f'{stage_svg}'
+        f'<text x="{tx:.1f}" y="{y}" font-family="{PUB_FONT}" font-size="11.6" font-weight="700" fill="#111827">{title}</text>'
         f'<line x1="{x}" y1="{y + 10}" x2="{x_end}" y2="{y + 10}" stroke="#E2E8F0" stroke-width="1.1" stroke-linecap="round"/>'
     )
 
@@ -365,7 +375,7 @@ def build_01_profile_roadmap() -> None:
     f1 = _draw_pub_frame(
         px1, py, pw, ph, same_img_uri, "pubG1",
         (0.281, 0.645, 0.027), C1, "",
-        "EGVLA-1  (Modular · 8-Way Discrete MLP)",
+        "Stage 1 · EGVLA-1 (On-Board Discrete MLP)",
         "OWLv2 cx=0.281", 0.0,
         "Action: FORWARD [1.15, 0.00] (0.0 deg, H=1)",
         chunk_h=1,
@@ -373,7 +383,7 @@ def build_01_profile_roadmap() -> None:
     f2 = _draw_pub_frame(
         px2, py, pw, ph, same_img_uri, "pubG2",
         (0.280, 0.645, 0.030), C2, "",
-        "EGVLA-2  (Modular · Flow-Matching Chunking)",
+        "Stage 2 · EGVLA-2 (Zero-Shot Flow-Matching)",
         "F2 <loc> cx=0.280", -26.4,
         "Action: [0.64, -0.32] (-26.4 deg, H=8)",
         chunk_h=8,
@@ -381,7 +391,7 @@ def build_01_profile_roadmap() -> None:
     f3 = _draw_pub_frame(
         px3, py, pw, ph, same_img_uri, "pubG3",
         (0.294, 0.646, 0.023), C3, "5 3",
-        "EGVLA-3  (End-to-End · Soft-Loc + LoRA)",
+        "Stage 3 · EGVLA-3 (Differentiable Soft-Loc E2E)",
         "Soft-Loc cx=0.294", -28.8,
         "Action: [0.59, -0.32] (-28.8 deg, H=8)",
         chunk_h=8,
@@ -554,7 +564,7 @@ def build_02_edgeground_vla_v1_v2() -> None:
         ("Overall SR\n(N = 300)", 276, 300, "#1E293B", 0.92),
     ]
     a_svg = [
-        _sec_hdr(36, 34, 526, "a", "EGVLA-1: On-Board Closed-Loop SR (Jetson Orin NX, 95% CI)", C1, "#EFF6FF"),
+        _sec_hdr(36, 34, 526, "a", "EGVLA-1: On-Board SR (Jetson Orin NX, 95% CI)", C1, "#EFF6FF", "Stage 1 · Baseline"),
         f'<rect x="234" y="50" width="292" height="38" rx="10" fill="#EFF6FF" fill-opacity="0.55" stroke="{C1}" stroke-width="1.0"/>',
         f'<text x="246" y="65" font-family="{PUB_FONT}" font-size="8.8" font-weight="700" fill="{C1}">Trainable: 1.13M / 459.3M (0.25%) · JKSCI 2026</text>',
         f'<text x="246" y="79" font-family="{PUB_FONT}" font-size="7.9" fill="{MUT}">VLM 1.96s fp32 (1.02s fp16) · ~1.3Hz update @ 10Hz ctrl</text>',
@@ -591,7 +601,7 @@ def build_02_edgeground_vla_v1_v2() -> None:
 
     # ── Panel (b): EGVLA-2 Closed-Loop Multi-Object SR & Collision Rate ──
     b_svg = [
-        _sec_hdr(564, 34, 1064, "b", "EGVLA-2: Zero-Shot Multi-Object SR &amp; Collision Rate", C2, "#ECFDF5"),
+        _sec_hdr(564, 34, 1064, "b", "EGVLA-2: Zero-Shot SR &amp; Collision Rate", C2, "#ECFDF5", "Stage 2 · Multi-Obj"),
         f'<text x="566" y="61" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{C2}">Seen Object: Basket (SR 30/30 · 0% Collision)</text>',
         f'<clipPath id="fig2Bsk"><rect x="564" y="68" width="240" height="132" rx="10"/></clipPath>',
         f'<image href="{bsk_uri}" x="564" y="68" width="240" height="132" preserveAspectRatio="xMidYMid slice" clip-path="url(#fig2Bsk)"/>',
@@ -621,7 +631,7 @@ def build_02_edgeground_vla_v1_v2() -> None:
 
     # ── Panel (c): VLM Decoding Latency Breakdown (2개의 둥근 그룹 카드) ──
     c_svg = [
-        _sec_hdr(36, 352, 526, "c", "VLM Policy Latency Breakdown (Compute Separated)", C1, "#EFF6FF"),
+        _sec_hdr(36, 352, 526, "c", "VLM Policy Latency (Compute Separated)", C1, "#EFF6FF", "Stage 2 · Speedup"),
         # Group 1 Card
         f'<rect x="36" y="374" width="490" height="102" rx="11" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>',
         f'<text x="50" y="394" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{INK}">Isolated GPU Benchmark (GB10, 330 real frames)</text>',
@@ -657,7 +667,7 @@ def build_02_edgeground_vla_v1_v2() -> None:
         return gy0 + gh * (1.0 - v)
 
     d_svg = [
-        _sec_hdr(564, 352, 1064, "d", "Proximity Velocity Ramp &amp; Auxiliary Safety Audits", C2, "#ECFDF5"),
+        _sec_hdr(564, 352, 1064, "d", "Velocity Ramp &amp; Language Safety Audits", C2, "#ECFDF5", "Stage 3 · Safety"),
         f'<rect x="{gx0}" y="{gy0}" width="{gw}" height="{gh}" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.0"/>',
         f'<rect x="{_gx(0.14):.1f}" y="{gy0+1}" width="{_gx(0.25)-_gx(0.14):.1f}" height="{gh-2}" rx="4" fill="#ECFDF5" opacity="0.85"/>',
         f'<line x1="{gx0+4}" y1="{gy0+gh}" x2="{gx0+gw-4}" y2="{gy0+gh}" stroke="#334155" stroke-width="1.0"/>',
@@ -752,8 +762,8 @@ def _draw_pub_diag_scene(
 
 
 def build_03_research_question_diagnostic() -> None:
-    """Figure 3: Rounded Academic Style — Visual Shortcut Diagnosis & Counterfactual Audit."""
-    W, H = 1100, 745
+    """Figure 3: 3-Stage Causal Progression — Stage 1 Diagnosis (630 Errors) -> Stage 2 Modular Swap -> Stage 3 E2E Bottleneck."""
+    W, H = 1100, 825
     fam = json.loads((ROOT / "docs/v5/egvla2_fm/family_arch_compare.json").read_text(encoding="utf-8"))
     sc_map = {s["id"]: s for s in fam["scenes"]}
     sc1 = sc_map["sc1_chair_center"]
@@ -762,30 +772,63 @@ def build_03_research_question_diagnostic() -> None:
     C1, C2, C3, WARN = "#0072B2", "#009E73", "#D55E00", "#D97706"
     INK, MUT, RULE = "#111827", "#4B5563", "#D1D5DB"
 
+    # ── Top Strip (a): Stage 1 · Diagnosis (EGVLA-1 Offline Error Audit, 630 cases) ──
+    bw_tot = 560.0
+    w_sub = bw_tot * 0.814
+    w_min = bw_tot * 0.166
+    w_flp = bw_tot - w_sub - w_min
+    s1_svg = [
+        _sec_hdr(36, 30, 1064, "a", "EGVLA-1 Offline Error Audit (630 Disagreements) -> Visual Shortcut Diagnosis", C1, "#EFF6FF", "Stage 1 · Diagnosis"),
+        f'<rect x="36" y="46" width="1028" height="72" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1"/>',
+        f'<text x="50" y="64" font-family="{PUB_FONT}" font-size="9.0" font-weight="700" fill="{INK}">Action Disagreement Breakdown (N = 630 Offline Errors)</text>',
+        # 둥근 스택 비율 바
+        f'<clipPath id="s1BarClip"><rect x="50" y="70" width="{bw_tot:.1f}" height="20" rx="10"/></clipPath>',
+        f'<g clip-path="url(#s1BarClip)">',
+        f'<rect x="50" y="70" width="{w_sub:.1f}" height="20" fill="{C1}"/>',
+        f'<rect x="{50+w_sub:.1f}" y="70" width="{w_min:.1f}" height="20" fill="#CBD5E1"/>',
+        f'<rect x="{50+w_sub+w_min:.1f}" y="70" width="{w_flp:.1f}" height="20" fill="{C3}"/>',
+        f'</g>',
+        f'<text x="{50+w_sub/2:.1f}" y="83.5" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.6" font-weight="700" fill="#FFFFFF">81.4% Semantically Substitutable (513)</text>',
+        f'<text x="{50+w_sub+w_min/2:.1f}" y="83.5" text-anchor="middle" font-family="{PUB_MONO}" font-size="7.8" font-weight="700" fill="#334155">16.6%</text>',
+        # 하단 범례 알약
+        _pill(50, 95, 166, 16, "81.4% Substitutable (513)", C1, "#EFF6FF", "", 7.5, True),
+        _pill(224, 95, 134, 16, "16.6% Minor Diff (105)", "#475569", "#E2E8F0", "", 7.5, True),
+        _pill(366, 95, 162, 16, "1.97% Critical L/R Flip (12)", C3, "#FFF7ED", "#FDBA74", 7.5, True),
+        # 화살표 -> 핵심 원인 진단 박스
+        f'<line x1="622" y1="82" x2="652" y2="82" stroke="#475569" stroke-width="1.6" stroke-linecap="round" marker-end="url(#pubArr)"/>',
+        f'<rect x="658" y="54" width="394" height="56" rx="10" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.1"/>',
+        f'<text x="670" y="70" font-family="{PUB_FONT}" font-size="8.9" font-weight="700" fill="{C3}">Root Cause -> Design Criterion for Stage 2 &amp; Stage 3:</text>',
+        f'<text x="670" y="85" font-family="{PUB_FONT}" font-size="8.3" fill="{INK}">Single-object imitation memorizes Visual Shortcut (background appearance).</text>',
+        f'<text x="670" y="99" font-family="{PUB_FONT}" font-size="8.2" font-weight="700" fill="{C1}">=> Verify via Counterfactual Swap (Stage 2) &amp; Spatial Bottleneck (Stage 3)</text>',
+    ]
+
+    # ── Middle Row (b, c): Stage 2 Modular Proof & Stage 3 E2E Ablation ──
+    ym = 148
     ov1 = _draw_pub_diag_scene(
-        36, 68, 494, 214, sc1,
+        36, ym + 34, 494, 204, sc1,
         [("MOD-A3", "Baseline (No Swap)", C3, -10), ("MOD-A3-AG", "EGVLA-2 (50% Swap)", C2, 0)],
     )
     ov2 = _draw_pub_diag_scene(
-        570, 68, 494, 214, sc3,
+        570, ym + 34, 494, 204, sc3,
         [("VLM-E2E-Hidden", "Latent E2E (Hidden)", C3, -6), ("VLM-E2E-SoftLoc", "EGVLA-3 (Soft-Loc)", C2, 10)],
     )
 
-    # ── Panel (c): Rounded Capsule Counterfactual Flow + Pill Bars ──
+    # ── Bottom Row (d, e): Quantitative Verification (Stage 2 & Stage 3) ──
+    yb = 456
     c_svg = [
-        _sec_hdr(36, 362, 530, "c", "Counterfactual Background-Swap Flip Rate (↓ Lower = Better)", C3, "#FFF7ED"),
-        f'<rect x="36" y="382" width="144" height="34" rx="12" fill="#EFF6FF" fill-opacity="0.6" stroke="{C1}" stroke-width="1.1"/>',
-        f'<text x="108" y="396" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{C1}">BBox: Fixed</text>',
-        f'<text x="108" y="409" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.8" fill="{MUT}">[cx, cy, area, valid]</text>',
-        f'<circle cx="190" cy="399" r="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9"/>',
-        f'<text x="190" y="402.5" text-anchor="middle" font-family="{PUB_FONT}" font-size="10.5" font-weight="700" fill="{INK}">+</text>',
-        f'<rect x="200" y="382" width="154" height="34" rx="12" fill="#FFF7ED" stroke="{C3}" stroke-width="1.1"/>',
-        f'<text x="277" y="396" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{C3}">Vis Feat: Shuffled</text>',
-        f'<text x="277" y="409" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.8" fill="{MUT}">Random scene background</text>',
-        f'<line x1="354" y1="399" x2="374" y2="399" stroke="#475569" stroke-width="1.3" stroke-linecap="round" marker-end="url(#pubArr)"/>',
-        f'<rect x="376" y="382" width="154" height="34" rx="12" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.1"/>',
-        f'<text x="453" y="396" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{INK}">Policy Flip Rate (%)</text>',
-        f'<text x="453" y="409" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.8" fill="{MUT}">Ideal = 0.0% (Invariant)</text>',
+        _sec_hdr(36, yb, 530, "d", "Background-Swap Flip Rate (↓ Lower = Better)", C2, "#ECFDF5", "Stage 2 & 3 · Audit"),
+        f'<rect x="36" y="{yb+18}" width="144" height="34" rx="12" fill="#EFF6FF" fill-opacity="0.6" stroke="{C1}" stroke-width="1.1"/>',
+        f'<text x="108" y="{yb+32}" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{C1}">BBox: Fixed</text>',
+        f'<text x="108" y="{yb+45}" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.8" fill="{MUT}">[cx, cy, area, valid]</text>',
+        f'<circle cx="190" cy="{yb+35}" r="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.9"/>',
+        f'<text x="190" y="{yb+38.5}" text-anchor="middle" font-family="{PUB_FONT}" font-size="10.5" font-weight="700" fill="{INK}">+</text>',
+        f'<rect x="200" y="{yb+18}" width="154" height="34" rx="12" fill="#FFF7ED" stroke="{C3}" stroke-width="1.1"/>',
+        f'<text x="277" y="{yb+32}" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{C3}">Vis Feat: Shuffled</text>',
+        f'<text x="277" y="{yb+45}" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.8" fill="{MUT}">Random scene background</text>',
+        f'<line x1="354" y1="{yb+35}" x2="374" y2="{yb+35}" stroke="#475569" stroke-width="1.3" stroke-linecap="round" marker-end="url(#pubArr)"/>',
+        f'<rect x="376" y="{yb+18}" width="154" height="34" rx="12" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.1"/>',
+        f'<text x="453" y="{yb+32}" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.2" font-weight="700" fill="{INK}">Policy Flip Rate (%)</text>',
+        f'<text x="453" y="{yb+45}" text-anchor="middle" font-family="{PUB_FONT}" font-size="7.8" fill="{MUT}">Ideal = 0.0% (Invariant)</text>',
     ]
     swap_bars = [
         ("Modular Baseline (No Swap)", 27.4, C3),
@@ -794,11 +837,11 @@ def build_03_research_question_diagnostic() -> None:
         ("EGVLA-2 (Modular + 50% Swap)", 0.0, C2),
         ("EGVLA-3 (Soft-Loc E2E)", 0.0, C2),
     ]
-    sy = 448
+    sy = yb + 82
     for tick in (0, 10, 20, 30):
         tx_t = 224.0 + 220.0 * (tick / 30.0)
-        c_svg.append(f'<line x1="{tx_t:.1f}" y1="432" x2="{tx_t:.1f}" y2="614" stroke="{"#334155" if tick==0 else "#E2E8F0"}" stroke-width="{"1.0" if tick==0 else "0.8"}"{" stroke-dasharray=\"2 2\"" if tick>0 else ""}/>')
-        c_svg.append(f'<text x="{tx_t:.1f}" y="627" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.0" fill="{MUT}">{tick}%</text>')
+        c_svg.append(f'<line x1="{tx_t:.1f}" y1="{yb+66}" x2="{tx_t:.1f}" y2="{yb+246}" stroke="{"#334155" if tick==0 else "#E2E8F0"}" stroke-width="{"1.0" if tick==0 else "0.8"}"{" stroke-dasharray=\"2 2\"" if tick>0 else ""}/>')
+        c_svg.append(f'<text x="{tx_t:.1f}" y="{yb+259}" text-anchor="middle" font-family="{PUB_MONO}" font-size="8.0" fill="{MUT}">{tick}%</text>')
     for lbl, val, col in swap_bars:
         bw = max(8.0, 220.0 * (val / 30.0))
         c_svg.append(f'<text x="36" y="{sy}" font-family="{PUB_FONT}" font-size="9.1" font-weight="{"700" if val==0 else "400"}" fill="{INK}">{html.escape(lbl)}</text>')
@@ -807,10 +850,8 @@ def build_03_research_question_diagnostic() -> None:
         pbg = "#ECFDF5" if val == 0 else ("#FEF3C7" if col == WARN else "#FFF7ED")
         c_svg.append(_pill(452, sy - 11.5, 58, 17, f"{val:.1f}%", col, pbg, "", 8.2, True))
         sy += 35
-    c_svg.append(f'<text x="36" y="648" font-family="{PUB_FONT}" font-size="8.4" fill="{MUT}">* Motivation (EGVLA-1): 81.4% of 630 offline errors were substitutable actions (1.97% critical L/R flip),</text>')
-    c_svg.append(f'<text x="44" y="662" font-family="{PUB_FONT}" font-size="8.4" fill="{MUT}">showing that single-object BC memorizes background appearance cues without counterfactual invariance.</text>')
 
-    # ── Panel (d): Rounded Audit Matrix Card + Pill Diagnosis Chips ──
+    # ── Panel (e): Rounded Audit Matrix Card (1,458 Real Frames) ──
     d_rows = [
         ("Modular (No Swap)", "0.0%", "46.5%", "27.4%", "+2.7%p", "Shortcut", C3, "#FFF7ED"),
         ("Modular (Seed Retry)", "100.0%", "30.2%", "11.0%", "-0.3%p", "Partial", WARN, "#FEF3C7"),
@@ -819,11 +860,11 @@ def build_03_research_question_diagnostic() -> None:
         ("Soft-Loc E2E (Frozen)", "100.0%", "100.0%", "0.0%", "+100.0%p", "Grounded", C2, "#ECFDF5"),
         ("EGVLA-3 (E2E LoRA)", "100.0%", "97.7%", "0.0%", "+100.0%p", "Grounded", C2, "#ECFDF5"),
     ]
-    dy0 = 404
+    dy0 = yb + 40
     drh = 34
     dbot = dy0 + 26 + len(d_rows) * drh - 6
     d_svg = [
-        _sec_hdr(570, 362, 1064, "d", "Offline Generalization &amp; Shortcut Audit (1,458 Real Frames)", C2, "#ECFDF5"),
+        _sec_hdr(570, yb, 1064, "e", "Generalization Matrix (1,458 Frames, Unseen Chair)", C3, "#FFF7ED", "Stage 2 & 3 · Matrix"),
         f'<rect x="570" y="{dy0-20}" width="494" height="{dbot - (dy0-20)}" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>',
         f'<rect x="571" y="{dy0-19}" width="492" height="27" rx="11" fill="#F8FAFC"/>',
         f'<line x1="571" y1="{dy0+8}" x2="1063" y2="{dy0+8}" stroke="#CBD5E1" stroke-width="1.0"/>',
@@ -846,7 +887,7 @@ def build_03_research_question_diagnostic() -> None:
         d_svg.append(f'<text x="832" y="{ry}" font-family="{PUB_MONO}" font-size="8.5" font-weight="{"700" if flp=="0.0%" else "400"}" fill="{C2 if flp=="0.0%" else C3}">{flp}</text>')
         d_svg.append(f'<text x="900" y="{ry}" font-family="{PUB_MONO}" font-size="8.5" fill="{C2 if "+100" in sa else MUT}">{sa}</text>')
         d_svg.append(_pill(974, ry - 12, 80, 17, verd, col, vbg, "", 8.0))
-    d_svg.append(f'<text x="570" y="{dbot+19}" font-family="{PUB_FONT}" font-size="8.3" fill="{MUT}">* Scale Δ: stop-rate increase from far BBox (&lt;0.10) to close BBox (&gt;=0.25) under fixed visual features.</text>')
+    d_svg.append(f'<text x="570" y="{dbot+18}" font-family="{PUB_FONT}" font-size="8.2" fill="{MUT}">* Scale Δ: stop-rate gain (BBox &lt;0.10 -&gt; &gt;=0.25, fixed vis). EGVLA-3 retains 99.8% Open-Vocab Grounding.</text>')
 
     svg_str = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
   <defs>
@@ -855,25 +896,27 @@ def build_03_research_question_diagnostic() -> None:
     </marker>
   </defs>
   <rect x="0" y="0" width="{W}" height="{H}" fill="#FFFFFF"/>
-  <!-- Panel (a) -->
-  {_sec_hdr(36, 34, 530, "a", "Zero-Shot Initiation Failure on Unseen Object (Area = 0.06)", C1, "#EFF6FF")}
-  <text x="38" y="59" font-family="{PUB_FONT}" font-size="9.0" fill="{MUT}">Instruction: &quot;go to the brown wooden chair&quot; (Action head trained on 300 basket episodes only)</text>
-  {ov1}
-  <rect x="36" y="290" width="494" height="38" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.0"/>
-  <text x="46" y="305" font-family="{PUB_MONO}" font-size="8.1" fill="{C3}">Baseline (No Swap): [0.04,-0.02] STOP (Real SR 0/5) — 768-d appearance shortcut</text>
-  <text x="46" y="320" font-family="{PUB_MONO}" font-size="8.1" font-weight="700" fill="{C2}">EGVLA-2 (50% Swap): [0.68,-0.02] GO   (Real SR 15/15) — geometry-grounded policy</text>
+  {"".join(s1_svg)}
 
-  <!-- Panel (b) -->
-  {_sec_hdr(570, 34, 1064, "b", "End-to-End VLA Arrival-Stop Ablation (Area = 0.36, Offline)", C3, "#FFF7ED")}
-  <text x="572" y="59" font-family="{PUB_FONT}" font-size="9.0" fill="{MUT}">End-to-End VLA Ablation: 1-Pass Latent Hidden State vs. Differentiable Soft-Loc Bottleneck</text>
+  <!-- Panel (b): Stage 2 Modular Proof -->
+  {_sec_hdr(36, ym, 530, "b", "Modular Unseen Chair Initiation (Area = 0.06)", C2, "#ECFDF5", "Stage 2 · Causal Proof")}
+  <text x="38" y="{ym+25}" font-family="{PUB_FONT}" font-size="8.8" fill="{MUT}">Instruction: &quot;go to the brown wooden chair&quot; (Action head trained on 300 basket episodes only)</text>
+  {ov1}
+  <rect x="36" y="{ym+244}" width="494" height="38" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.0"/>
+  <text x="46" y="{ym+259}" font-family="{PUB_MONO}" font-size="8.1" fill="{C3}">Baseline (No Swap): [0.04,-0.02] STOP (Real SR 0/5) — 768-d appearance shortcut</text>
+  <text x="46" y="{ym+274}" font-family="{PUB_MONO}" font-size="8.1" font-weight="700" fill="{C2}">EGVLA-2 (50% Swap): [0.68,-0.02] GO   (Real SR 15/15) — geometry-grounded policy</text>
+
+  <!-- Panel (c): Stage 3 E2E Ablation -->
+  {_sec_hdr(570, ym, 1064, "c", "End-to-End Arrival-Stop Ablation (Area = 0.36)", C3, "#FFF7ED", "Stage 3 · E2E Ablation")}
+  <text x="572" y="{ym+25}" font-family="{PUB_FONT}" font-size="8.8" fill="{MUT}">End-to-End VLA Ablation: 1-Pass Latent Hidden State vs. Differentiable Soft-Loc Bottleneck</text>
   {ov2}
-  <rect x="570" y="290" width="494" height="38" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.0"/>
-  <text x="580" y="305" font-family="{PUB_MONO}" font-size="8.1" fill="{C3}">Latent E2E (Hidden):  [0.26,+0.15] GO   (18.6% stop) — lacks spatial bottleneck</text>
-  <text x="580" y="320" font-family="{PUB_MONO}" font-size="8.1" font-weight="700" fill="{C2}">EGVLA-3 (Soft-Loc):   [0.00, 0.00] STOP (97.7% stop) — differentiable &lt;loc&gt; bottleneck</text>
+  <rect x="570" y="{ym+244}" width="494" height="38" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.0"/>
+  <text x="580" y="{ym+259}" font-family="{PUB_MONO}" font-size="8.1" fill="{C3}">Latent E2E (Hidden):  [0.26,+0.15] GO   (18.6% stop) — lacks spatial bottleneck</text>
+  <text x="580" y="{ym+274}" font-family="{PUB_MONO}" font-size="8.1" font-weight="700" fill="{C2}">EGVLA-3 (Soft-Loc):   [0.00, 0.00] STOP (97.7% stop) — differentiable &lt;loc&gt; bottleneck</text>
 
   {"".join(c_svg)}
   {"".join(d_svg)}
-  <text x="36" y="{H - 14}" font-family="{PUB_FONT}" font-size="9.1" fill="{MUT}">Figure 3. Diagnosis of visual shortcut overfitting on unseen objects via real-camera overlays (a, b) and counterfactual visual-feature swap audit across 1,458 frames (c, d).</text>
+  <text x="36" y="{H - 14}" font-family="{PUB_FONT}" font-size="9.0" fill="{MUT}">Figure 3. 3-stage visual shortcut investigation: (a) Stage 1 EGVLA-1 error audit (630 cases), (b, c) Stage 2 &amp; 3 real-camera proofs, and (d, e) counterfactual audit across 1,458 frames.</text>
 </svg>'''
     _save_svg_and_png("03_research_question_diagnostic", svg_str)
 
@@ -889,7 +932,7 @@ def build_04_eg1_vs_eg2_protocol_y2() -> None:
 
     # ── Panel (a): Rounded Real Arrival Photos + Rounded Pinhole Geometry Card ──
     a_svg = [
-        _sec_hdr(36, 34, 536, "a", "Object-Size Bias vs. Ground-Line (y2 = cy + h/2)", C1, "#EFF6FF"),
+        _sec_hdr(36, 34, 536, "a", "Scale Bias vs. Ground-Line (y2 = cy + h/2)", C1, "#EFF6FF", "Stage 1 · Problem"),
         # Basket photo
         f'<text x="38" y="61" font-family="{PUB_FONT}" font-size="9.4" font-weight="700" fill="{C2}">Small Object: Basket (area=0.28, y2=1.00)</text>',
         f'<clipPath id="pubBsk"><rect x="36" y="68" width="242" height="128" rx="10"/></clipPath>',
@@ -939,7 +982,7 @@ def build_04_eg1_vs_eg2_protocol_y2() -> None:
     brh = 33
     bbot = by0 + 26 + len(b_rows) * brh - 6
     b_svg = [
-        _sec_hdr(568, 34, 1064, "b", "Scale-Invariant Stopping Policy Audit (Offline Replay)", C2, "#ECFDF5"),
+        _sec_hdr(568, 34, 1064, "b", "Ground-Contact Stopping Audit (Offline)", C2, "#ECFDF5", "Stage 2 · Solution"),
         f'<rect x="568" y="{by0-20}" width="496" height="{bbot - (by0-20)}" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>',
         f'<rect x="569" y="{by0-19}" width="494" height="27" rx="11" fill="#F8FAFC"/>',
         f'<line x1="569" y1="{by0+8}" x2="1063" y2="{by0+8}" stroke="#CBD5E1" stroke-width="1.0"/>',
@@ -963,7 +1006,7 @@ def build_04_eg1_vs_eg2_protocol_y2() -> None:
     # ── Panel (c): Smooth S-Curve 3x3 Trajectory Grid + Rounded Protocol Card ──
     cy_hdr = 368
     c_svg = [
-        _sec_hdr(36, cy_hdr, 1064, "c", "Standardized Closed-Loop Benchmark Design — 3x3 Start-Goal Grid (Planned)", C1, "#EFF6FF"),
+        _sec_hdr(36, cy_hdr, 1064, "c", "Standardized Closed-Loop Benchmark — 3x3 Start-Goal Grid (Planned)", C1, "#EFF6FF", "Stage 3 · Protocol"),
         f'<rect x="36" y="{cy_hdr+22}" width="494" height="270" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>',
         f'<text x="54" y="{cy_hdr+44}" font-family="{PUB_FONT}" font-size="9.6" font-weight="700" fill="{INK}">Shared 9 Navigation Routes (3 Start Locations x 3 Randomized Goals)</text>',
     ]
